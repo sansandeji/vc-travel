@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN" data-l="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>VC Travel 机票</title>
+<style>
+:root{
+  --ink:#14213d; --ink2:#44506a; --muted:#7a8499;
+  --sea:#0b5c8a; --sea2:#e8f2f8; --sun:#e8792b; --sun2:#fdf1e7;
+  --bg:#faf8f4; --card:#ffffff; --line:#e7e3dc; --ok:#1f7a4d; --bad:#b42318;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --ink:#eef1f6; --ink2:#c3cad8; --muted:#8e98ab; --sea:#5fb0e0; --sea2:#14283a; --sun:#f0954f; --sun2:#3a2616;
+  --bg:#0f141c; --card:#171e29; --line:#2a3342; --ok:#4cc38a; --bad:#ff7a6b;}}
+:root[data-theme="dark"]{
+  --ink:#eef1f6; --ink2:#c3cad8; --muted:#8e98ab; --sea:#5fb0e0; --sea2:#14283a; --sun:#f0954f; --sun2:#3a2616;
+  --bg:#0f141c; --card:#171e29; --line:#2a3342; --ok:#4cc38a; --bad:#ff7a6b;}
+*{box-sizing:border-box}
+html[data-l=zh] .en,html[data-l=zh] .pt,html[data-l=en] .zh,html[data-l=en] .pt,html[data-l=pt] .zh,html[data-l=pt] .en{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif}
+a{color:var(--sea)}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header{border-bottom:1px solid var(--line);background:var(--card)}
+header .wrap{display:flex;align-items:center;gap:12px;height:58px}
+.brand{font-weight:700;text-decoration:none;color:var(--ink)}
+.brand small{color:var(--muted);font-weight:400;margin-left:6px}
+.langs{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.langs button{border:0;background:transparent;padding:5px 11px;font:inherit;font-size:13px;color:var(--ink2);cursor:pointer}
+.langs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.demo{background:var(--sun2);color:var(--ink);border-bottom:1px solid var(--line);font-size:13px;padding:8px 0}
+h1{font-size:24px;margin:26px 0 4px}
+.sub{color:var(--ink2);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+form.search{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.full{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--ink2);margin-bottom:4px}
+input,select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;min-height:44px}
+.trip{display:flex;gap:8px}
+.trip label{display:flex;align-items:center;gap:6px;margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:999px;cursor:pointer;color:var(--ink)}
+.trip input{width:auto;min-height:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;min-height:44px;text-decoration:none}
+.btn.primary{background:var(--sun);color:#fff}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.wa{background:#25d366;color:#fff}
+.btn:disabled{opacity:.5;cursor:wait}
+.status{margin:16px 0;color:var(--ink2)}
+.err{color:var(--bad)}
+.offer{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-top:10px}
+.offer .air{display:flex;align-items:center;gap:8px;font-weight:600}
+.offer .air img{width:22px;height:22px}
+.legs{font-size:14px;color:var(--ink2);margin-top:4px}
+.legs b{color:var(--ink);font-variant-numeric:tabular-nums}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--sea2);color:var(--sea)}
+.price{text-align:right}
+.price .amt{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.price .cve{font-size:12px;color:var(--muted)}
+.price .btn{margin-top:6px}
+.pax{border-top:1px dashed var(--line);padding-top:12px;margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pax h3{grid-column:1/-1;margin:0;font-size:15px}
+.done{border-color:var(--ok)}
+.done .ref{font-size:26px;font-weight:700;letter-spacing:2px;color:var(--ok);font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;padding:30px 0 40px}
+@media (max-width:600px){form.search,.pax{grid-template-columns:1fr}.offer{grid-template-columns:1fr}.price{text-align:left}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="../">VC Travel<small><span class="zh">机票</span><span class="en">Flights</span><span class="pt">Voos</span></small></a>
+  <div class="langs" role="group" aria-label="Language">
+    <button data-set="zh">中文</button><button data-set="en">EN</button><button data-set="pt">PT</button>
+  </div>
+</div></header>
+<div class="demo" id="demo" hidden><div class="wrap">
+  <span class="zh">演示版：价格是测试数据，订座不会真的出票。正式上线后才可以下单。</span>
+  <span class="en">Demo: prices are test data and no real ticket is issued. Booking opens at launch.</span>
+  <span class="pt">Demonstração: os preços são dados de teste e nenhum bilhete real é emitido. As reservas abrem no lançamento.</span>
+</div></div>
+
+<main class="wrap">
+  <h1><span class="zh">查机票 · 在线订座</span><span class="en">Search flights · Book online</span><span class="pt">Pesquisar voos · Reservar online</span></h1>
+  <p class="sub"><span class="zh">自己查价选航班，提交后先为您保留座位，付款确认后出票。价格已含服务费。</span><span class="en">Search and choose your flight. We hold the seat first and issue the ticket once payment is confirmed. Prices include our service fee.</span><span class="pt">Pesquise e escolha o seu voo. Reservamos o lugar primeiro e emitimos o bilhete após confirmação do pagamento. Preços com taxa de serviço incluída.</span></p>
+
+  <form class="search card" id="f">
+    <div class="full trip">
+      <label><input type="radio" name="trip" value="ow" checked><span class="zh">单程</span><span class="en">One-way</span><span class="pt">Só ida</span></label>
+      <label><input type="radio" name="trip" value="rt"><span class="zh">往返</span><span class="en">Return</span><span class="pt">Ida e volta</span></label>
+    </div>
+    <div><label for="from"><span class="zh">出发</span><span class="en">From</span><span class="pt">Origem</span></label><input id="from" list="ap" value="RAI" required autocomplete="off"></div>
+    <div><label for="to"><span class="zh">到达</span><span class="en">To</span><span class="pt">Destino</span></label><input id="to" list="ap" value="LIS" required autocomplete="off"></div>
+    <div><label for="date"><span class="zh">出发日期</span><span class="en">Departure</span><span class="pt">Partida</span></label><input id="date" type="date" required></div>
+    <div id="retBox" hidden><label for="ret"><span class="zh">返回日期</span><span class="en">Return</span><span class="pt">Regresso</span></label><input id="ret" type="date"></div>
+    <div><label for="adults"><span class="zh">成人</span><span class="en">Adults</span><span class="pt">Adultos</span></label><select id="adults"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+    <div class="full"><button class="btn primary" id="go" type="submit"><span class="zh">查价</span><span class="en">Search</span><span class="pt">Pesquisar</span></button></div>
+  </form>
+  <datalist id="ap">
+    <option value="RAI">Praia · Cabo Verde</option><option value="SID">Sal · Cabo Verde</option><option value="BVC">Boa Vista · Cabo Verde</option><option value="VXE">São Vicente · Cabo Verde</option>
+    <option value="LIS">Lisboa</option><option value="OPO">Porto</option><option value="PDL">Ponta Delgada</option><option value="CMN">Casablanca</option>
+    <option value="DSS">Dakar</option><option value="BOS">Boston</option><option value="PAR">Paris</option><option value="MAD">Madrid</option>
+    <option value="PEK">北京 Beijing</option><option value="PVG">上海 Shanghai</option><option value="CAN">广州 Guangzhou</option><option value="HGH">杭州 Hangzhou</option><option value="SZX">深圳 Shenzhen</option>
+  </datalist>
+
+  <div class="status" id="st"></div>
+  <div id="list"></div>
+</main>
+
+<footer><div class="wrap">
+  VC TRAVEL AND TOUR, SOCIEDADE UNIPESSOAL LDA · Palmarejo, Praia, Cabo Verde · WhatsApp <a href="https://wa.me/2389260602">+238 926 06 02</a> · <a href="../#pay"><span class="zh">付款方式</span><span class="en">Payment</span><span class="pt">Pagamento</span></a>
+</div></footer>
+
+<script>
+const API = location.hostname === "localhost" ? "http://localhost:8787" : "https://vc-flights.REPLACE.workers.dev"; // Cloudflare Worker 地址
+const WA = "2389260602";
+const $ = (s, r = document) => r.querySelector(s);
+const T = {
+  zh:{searching:"正在查价，约 10–20 秒…",none:"这天没有查到航班，换个日期试试。",fail:"查价失败：",n:"个结果，按价格从低到高",pick:"选这个",direct:"直飞",stops:"次中转",bags:"件托运",nobag:"不含托运",refund:"可退",norefund:"不可退",change:"可改签",hold:"可先订座",consult:"需客服确认",pax:"乘客",gn:"名（护照拼音）",fn:"姓（护照拼音）",dob:"出生日期",sex:"性别",m:"男",f:"女",email:"邮箱",phone:"手机（含国家码）",submit:"提交，保留座位",wasend:"发给客服下单",holding:"正在订座…",held:"座位已保留",ref:"订座号",payby:"请在此时间前付款",amount:"应付",howpay:"付款到公司账户或到办公室刷卡，备注订座号；付款后发凭证到 WhatsApp，我们确认后出票。",wa:"WhatsApp 发给客服",cancel:"取消",changed:"航司价格已更新，原价",per:"总价",retErr:"返回日期不能早于出发日期"},
+  en:{searching:"Searching, about 10–20 seconds…",none:"No flights found for this date. Try another day.",fail:"Search failed: ",n:" results, cheapest first",pick:"Select",direct:"Direct",stops:" stop(s)",bags:" checked bag(s)",nobag:"No checked bag",refund:"Refundable",norefund:"Non-refundable",change:"Changeable",hold:"Seat can be held",consult:"Confirm with agent",pax:"Passenger",gn:"Given name (as in passport)",fn:"Surname (as in passport)",dob:"Date of birth",sex:"Gender",m:"Male",f:"Female",email:"Email",phone:"Mobile (with country code)",submit:"Submit and hold seat",wasend:"Send to our agent",holding:"Holding your seat…",held:"Seat held",ref:"Booking reference",payby:"Please pay before",amount:"Amount due",howpay:"Pay to the company account or by card at our office, quoting the booking reference. Send the receipt on WhatsApp and we issue the ticket once confirmed.",wa:"Send on WhatsApp",cancel:"Cancel",changed:"airline price updated, was",per:"Total",retErr:"Return date cannot be before departure"},
+  pt:{searching:"A pesquisar, cerca de 10–20 segundos…",none:"Sem voos nesta data. Experimente outro dia.",fail:"Falha na pesquisa: ",n:" resultados, do mais barato",pick:"Escolher",direct:"Direto",stops:" escala(s)",bags:" mala(s) de porão",nobag:"Sem mala de porão",refund:"Reembolsável",norefund:"Não reembolsável",change:"Alterável",hold:"Lugar pode ser reservado",consult:"Confirmar com agente",pax:"Passageiro",gn:"Nome próprio (como no passaporte)",fn:"Apelido (como no passaporte)",dob:"Data de nascimento",sex:"Sexo",m:"Masculino",f:"Feminino",email:"Email",phone:"Telemóvel (com indicativo)",submit:"Enviar e reservar lugar",wasend:"Enviar ao agente",holding:"A reservar o lugar…",held:"Lugar reservado",ref:"Referência da reserva",payby:"Pague até",amount:"Valor a pagar",howpay:"Pague na conta da empresa ou com cartão no escritório, indicando a referência. Envie o comprovativo por WhatsApp e emitimos o bilhete após confirmação.",wa:"Enviar por WhatsApp",cancel:"Cancelar",changed:"preço da companhia atualizado, antes",per:"Total"}
+};
+T.pt.retErr="A data de regresso não pode ser anterior à partida";
+let L = "zh", lastOffers = [];
+const t = k => T[L][k];
+function setLang(l){
+  L = l; document.documentElement.dataset.l = l;
+  document.documentElement.lang = {zh:"zh-CN",en:"en",pt:"pt"}[l];
+  document.querySelectorAll(".langs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.set === l));
+  try{localStorage.setItem("vcl", l)}catch(e){}
+  if (lastOffers.length) render(lastOffers);
+}
+document.querySelectorAll(".langs button").forEach(b => b.onclick = () => setLang(b.dataset.set));
+let saved = null; try{saved = localStorage.getItem("vcl")}catch(e){}
+setLang(saved || (/^pt/i.test(navigator.language) ? "pt" : /^zh/i.test(navigator.language) ? "zh" : "en"));
+
+const d0 = new Date(Date.now() + 14 * 864e5).toISOString().slice(0,10);
+$("#date").value = d0; $("#date").min = new Date().toISOString().slice(0,10);
+document.querySelectorAll("input[name=trip]").forEach(r => r.onchange = () => {
+  const rt = $("input[name=trip]:checked").value === "rt";
+  $("#retBox").hidden = !rt; $("#ret").required = rt;
+  if (rt && !$("#ret").value) $("#ret").value = new Date(new Date($("#date").value).getTime() + 7 * 864e5).toISOString().slice(0,10);
+});
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hm = s => s.slice(11,16), md = s => s.slice(5,10);
+const dur = s => { const m = /P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/.exec(s||""); if(!m) return ""; const h = (+m[1]||0)*24 + (+m[2]||0); return h + "h" + (m[3] ? String(m[3]).padStart(2,"0") : "00"); };
+const fmt = p => (p.currency === "EUR" ? "€" : p.currency === "USD" ? "$" : p.currency + " ") + p.amount.toLocaleString();
+
+async function post(path, body){
+  const r = await fetch(API + path, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
+  const j = await r.json().catch(() => ({error:"HTTP " + r.status}));
+  if (!r.ok || j.error) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+
+$("#f").onsubmit = async e => {
+  e.preventDefault();
+  const rt = $("input[name=trip]:checked").value === "rt";
+  const q = {from:$("#from").value.trim().toUpperCase().slice(0,3), to:$("#to").value.trim().toUpperCase().slice(0,3), date:$("#date").value, adults:+$("#adults").value};
+  if (rt) { q.ret = $("#ret").value; if (q.ret < q.date) { $("#st").innerHTML = `<span class="err">${t("retErr")}</span>`; return; } }
+  $("#go").disabled = true; $("#list").innerHTML = ""; lastOffers = [];
+  $("#st").textContent = t("searching");
+  try {
+    const j = await post("/search", q);
+    $("#demo").hidden = j.live;
+    lastOffers = j.offers; window._q = q;
+    if (!j.offers.length) $("#st").textContent = t("none"); else render(j.offers);
+  } catch (err) { $("#st").innerHTML = `<span class="err">${t("fail")}${esc(err.message)}</span>`; }
+  $("#go").disabled = false;
+};
+
+function render(offers){
+  $("#st").textContent = offers.length + (L === "zh" ? " " : "") + t("n");
+  $("#list").innerHTML = offers.map((o, i) => {
+    const legs = o.slices.map(s => {
+      const a = s.segs[0], z = s.segs[s.segs.length - 1], n = s.segs.length - 1;
+      return `<div class="legs"><b>${hm(a.dep)}</b> ${esc(s.from)} → <b>${hm(z.arr)}</b> ${esc(s.to)} · ${md(a.dep)} · ${dur(s.duration)} · ${n ? n + t("stops") + " " + s.segs.slice(0,-1).map(g => esc(g.to)).join("/") : t("direct")} · ${s.segs.map(g => esc(g.flight)).join(" + ")}</div>`;
+    }).join("");
+    const tags = [o.bags ? o.bags + t("bags") : t("nobag"), o.refundable === true ? t("refund") : o.refundable === false ? t("norefund") : "", o.changeable ? t("change") : "", o.hold ? t("hold") : t("consult")].filter(Boolean).map(x => `<span class="tag">${x}</span>`).join("");
+    return `<div class="card offer" id="o${i}">
+      <div><div class="air">${o.logo ? `<img src="${esc(o.logo)}" alt="" onerror="this.remove()">` : ""}${esc(o.airline)}</div>${legs}<div class="tags">${tags}</div></div>
+      <div class="price"><div class="amt">${fmt(o.price)}</div>${o.price.cve ? `<div class="cve">≈ ${o.price.cve.toLocaleString()} CVE</div>` : ""}<div class="cve">${t("per")} · ${window._q?.adults || 1} ×</div><button class="btn primary" onclick="pick(${i})">${t("pick")}</button></div>
+    </div>`;
+  }).join("");
+}
+
+function waText(o, extra){
+  const s = o.slices.map(x => `${x.from}-${x.to} ${x.segs[0].dep.slice(0,16).replace("T"," ")} ${x.segs.map(g => g.flight).join("+")}`).join(" / ");
+  return `https://wa.me/${WA}?text=` + encodeURIComponent(`VC Travel · ${o.airline} · ${s} · ${fmt(o.price)}${extra ? " · " + extra : ""}`);
+}
+
+window.pick = i => {
+  const o = lastOffers[i], box = $("#o" + i);
+  if ($("#p" + i)) return;
+  const f = document.createElement("form"); f.id = "p" + i; f.className = "full";
+  f.style.gridColumn = "1/-1";
+  f.innerHTML = o.passengers.map((p, k) => `<div class="pax"><h3>${t("pax")} ${k+1}</h3>
+    <div><label>${t("fn")}</label><input name="fn${k}" required pattern="[A-Za-z \\-']+" autocomplete="family-name"></div>
+    <div><label>${t("gn")}</label><input name="gn${k}" required pattern="[A-Za-z \\-']+" autocomplete="given-name"></div>
+    <div><label>${t("dob")}</label><input name="dob${k}" type="date" required></div>
+    <div><label>${t("sex")}</label><select name="sx${k}"><option value="m">${t("m")}</option><option value="f">${t("f")}</option></select></div>
+    ${k === 0 ? `<div><label>${t("email")}</label><input name="em" type="email" required autocomplete="email"></div>
+    <div><label>${t("phone")}</label><input name="ph" type="tel" required placeholder="+238 …" autocomplete="tel"></div>` : ""}
+  </div>`).join("") + `<div class="pax" style="border:0"><div class="full" style="display:flex;gap:8px;flex-wrap:wrap">
+    ${o.hold ? `<button class="btn primary" type="submit">${t("submit")}</button>` : `<a class="btn wa" href="${waText(o)}" target="_blank" rel="noopener">${t("wasend")}</a>`}
+    <button class="btn ghost" type="button" onclick="this.closest('form').remove()">${t("cancel")}</button></div><div class="full note" id="m${i}"></div></div>`;
+  box.appendChild(f);
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const fd = new FormData(f), em = fd.get("em"), ph = fd.get("ph");
+    const passengers = o.passengers.map((p, k) => ({id:p.id, family_name:fd.get("fn"+k).trim(), given_name:fd.get("gn"+k).trim(), born_on:fd.get("dob"+k), gender:fd.get("sx"+k), email:em, phone_number:ph}));
+    const btn = f.querySelector("button[type=submit]"); btn.disabled = true; $("#m" + i).textContent = t("holding");
+    try {
+      const r = await post("/hold", {offer_id:o.id, passengers});
+      const payby = r.pay_by ? new Date(r.pay_by).toLocaleString(L === "zh" ? "zh-CN" : L === "pt" ? "pt-PT" : "en-GB", {dateStyle:"medium", timeStyle:"short"}) : "";
+      const changed = r.price.amount !== o.price.amount;
+      box.className = "card done";
+      box.innerHTML = `<div><div class="air">${t("held")} · ${esc(o.airline)}</div>
+        <p style="margin:8px 0 2px">${t("ref")}</p><div class="ref">${esc(r.booking_reference)}</div>
+        <p>${t("amount")}: <b>${fmt(r.price)}</b>${changed ? ` <span class="err">(${t("changed")} ${fmt(o.price)})</span>` : ""}${r.price.cve ? ` (≈ ${r.price.cve.toLocaleString()} CVE)` : ""}${payby ? `<br>${t("payby")}: <b>${esc(payby)}</b>` : ""}</p>
+        <p class="note">${t("howpay")} <a href="../#pay">BAI</a></p>
+        <a class="btn wa" href="${waText(o, (L==="zh"?"订座号 ":"Ref ") + r.booking_reference)}" target="_blank" rel="noopener">${t("wa")}</a></div>`;
+    } catch (err) { $("#m" + i).innerHTML = `<span class="err">${err.message === "hold_unavailable" ? t("consult") : esc(err.message)}</span> <a class="btn wa" href="${waText(o)}" target="_blank" rel="noopener">${t("wasend")}</a>`; btn.disabled = false; }
+  };
+};
+</script>
+</body>
+</html>
