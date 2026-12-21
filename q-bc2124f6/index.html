@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VC 核价报价台</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="机票核价报价计算器：填入成本、税费、公开价和客户类型，按最低毛利率和服务费自动算出对客报价（欧元和佛得角埃斯库多），低于最低毛利率时提示需审批，并生成中文、英文、葡萄牙文三语报价文字和核价记录行。界面是左边填单、右边出结果的工作台。也叫报价单生成器、fare quote calculator。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+/* 布局：桌面左填单、右出结果（结果栏粘住）；手机上下叠放。颜色取佛得角国旗深蓝 + 沙色中性 */
+:root{
+  --bg:#f5f3ee; --panel:#fffdf9; --line:#ddd7cb; --fg:#1d2230; --muted:#6a6f7c;
+  --accent:#103a8c; --accent-soft:#e3e9f6; --ok:#1f7a4a; --ok-soft:#e1f1e7; --bad:#b4232c; --bad-soft:#f8e3e3;
+  --sans:"IBM Plex Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12151c; --panel:#1a1e27; --line:#2e3442; --fg:#e8e9ed; --muted:#9aa0ad;
+  --accent:#8fb0f2; --accent-soft:#1f2b45; --ok:#6fcf97; --ok-soft:#173326; --bad:#f08a8f; --bad-soft:#3a1d21; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12151c; --panel:#1a1e27; --line:#2e3442; --fg:#e8e9ed; --muted:#9aa0ad;
+  --accent:#8fb0f2; --accent-soft:#1f2b45; --ok:#6fcf97; --ok-soft:#173326; --bad:#f08a8f; --bad-soft:#3a1d21; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+h1{font-size:20px;font-weight:600;margin:0;text-wrap:balance}
+h1 small{font-weight:400;color:var(--muted);font-size:13px;margin-left:8px}
+.tag{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--bad);border:1px solid currentColor;padding:1px 6px;border-radius:3px}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.sticky{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:820px){.sticky{position:static}}
+h2{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:600}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}
+input,select,textarea{font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:7px 9px;width:100%;min-width:0}
+input[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:13px;padding:6px 11px;border-radius:5px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.btn{font:inherit;font-size:13px;padding:6px 12px;border-radius:5px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+.btn:hover{background:var(--accent-soft)}
+.samples{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.big{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.big .n{font-family:var(--mono);font-size:34px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.big .alt{font-family:var(--mono);font-size:16px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:5px 10px;border-radius:999px;font-weight:500}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.bad{background:var(--bad-soft);color:var(--bad)}
+table.calc{width:100%;border-collapse:collapse;font-size:13px}
+table.calc td{padding:5px 0;border-bottom:1px dashed var(--line);vertical-align:top}
+table.calc td:last-child{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:10px}
+table.calc tr.sum td{font-weight:600;border-bottom:none}
+.muted{color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-size:13px;padding:6px 12px;border:none;background:none;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
+pre.out{white-space:pre-wrap;word-break:break-word;font-family:var(--sans);font-size:13.5px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:12px;margin:0;min-height:120px}
+.copyline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.warn{font-size:12px;color:var(--bad)}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-size:13px;color:var(--accent)}
+details .row{margin-top:10px}
+.note{font-size:12px;color:var(--muted);line-height:1.6}
+.note b{color:var(--fg);font-weight:500}
+</style>
+
+</head><body>
+<div class="wrap">
+  <header>
+    <h1>VC 核价报价台<small>按《核价与对外报价手册》v2.0 · VC-SOP-PRICE-2026-002 计算</small></h1>
+    <span class="tag">内部使用 · 勿发客户</span>
+  </header>
+
+  <div class="grid">
+    <!-- 左：填单 -->
+    <form class="panel" id="f" autocomplete="off">
+      <div class="samples">载入例子：
+        <button type="button" class="btn" data-sample="lis">手册例子 RAI→LIS</button>
+        <button type="button" class="btn" data-sample="sid">12-24 普拉亚→萨尔</button>
+        <button type="button" class="btn" data-sample="clear">清空</button>
+      </div>
+
+      <h2>客户与行程</h2>
+      <div class="row">
+        <label>客户 Client<input id="client"></label>
+        <label>电话 / WhatsApp<input id="tel"></label>
+      </div>
+      <div class="row">
+        <label>航线 Route<input id="route" placeholder="RAI–LIS"></label>
+        <label>出发日期<input id="date" type="date"></label>
+      </div>
+      <div class="row">
+        <label>航班与时刻<input id="flight" placeholder="TP1544 01:05→06:15"></label>
+        <label>舱位 / 运价代码<input id="cls" placeholder="Economy / ..."></label>
+      </div>
+      <div class="row">
+        <label>行李 Baggage<input id="bag" placeholder="1×23kg"></label>
+        <label>改退规则<input id="change" placeholder="按航司规则"></label>
+      </div>
+      <div class="row">
+        <label>行程<select id="trip"><option value="ow">单程</option><option value="rt">往返</option></select></label>
+        <label>航线类型<select id="zone"><option value="intl">国际</option><option value="dom">岛内</option></select></label>
+        <label>人数<input id="pax" type="number" min="1" step="1" value="1"></label>
+      </div>
+
+      <h2>客户类型</h2>
+      <div class="seg" id="ctype">
+        <button type="button" data-v="fit" aria-pressed="true">散客</button>
+        <button type="button" data-v="group" aria-pressed="false">团队</button>
+        <button type="button" data-v="trade" aria-pressed="false">同业</button>
+        <button type="button" data-v="rush" aria-pressed="false">加急（48 小时内）</button>
+      </div>
+
+      <h2>成本（每人）</h2>
+      <div class="row">
+        <label>成本币种<select id="ccy"><option value="EUR">欧元 EUR</option><option value="CVE">埃斯库多 CVE</option></select></label>
+        <label>净价 / 出票方报价<input id="net" type="number" step="0.01" min="0"></label>
+        <label>税费（含 YQ）<input id="tax" type="number" step="0.01" min="0"></label>
+      </div>
+      <div class="row">
+        <label>出票成本（手续费、刷卡费）<input id="iss" type="number" step="0.01" min="0"></label>
+        <label>公开价（官网或比价，选填）<input id="pub" type="number" step="0.01" min="0"></label>
+        <label>实际报价（选填，改价用）<input id="final" type="number" step="1" min="0" placeholder="留空用建议价"></label>
+      </div>
+      <p class="note">走 BlueBerry 出票时，把 BlueBerry 给的含税总价填进「净价」，税费填 0，出票手续费（每张约 500 CVE）填进「出票成本」。</p>
+
+      <details id="paramBox">
+        <summary>定价参数（默认值来自手册，改了会记在这台设备上）</summary>
+        <div class="row">
+          <label>散客毛利率 %<input id="p_fit" type="number" step="0.5"></label>
+          <label>团队毛利率 %<input id="p_group" type="number" step="0.5"></label>
+          <label>同业毛利率 %<input id="p_trade" type="number" step="0.5"></label>
+        </div>
+        <div class="row">
+          <label>散客服务费 单程 €<input id="p_feeOw" type="number" step="1"></label>
+          <label>散客服务费 往返 €<input id="p_feeRt" type="number" step="1"></label>
+          <label>加急服务费 €<input id="p_feeRush" type="number" step="1"></label>
+        </div>
+        <div class="row">
+          <label>团队服务费 €/人<input id="p_feeGroup" type="number" step="1"></label>
+          <label>岛内服务费 CVE/人<input id="p_feeDom" type="number" step="50"></label>
+          <label>岛内散客毛利率 %<input id="p_domM" type="number" step="0.5"></label>
+          <label>团队起算人数<input id="p_groupMin" type="number" step="1"></label>
+        </div>
+        <div class="row">
+          <label>1 欧元 = CVE<input id="p_rate" type="number" step="0.001"></label>
+          <label>CVE 缓冲 %<input id="p_buf" type="number" step="0.5"></label>
+          <label>公开价折扣系数<input id="p_pubk" type="number" step="0.01"></label>
+        </div>
+        <div><button type="button" class="btn" id="resetP">恢复手册默认值</button></div>
+        <p class="note">手册没给<b>团队服务费</b>（暂填 0，按单另议）；<b>岛内票</b>按机票操作手册 v2.0 修订稿建议「毛利 8% + 服务费 500 CVE」，等侯哥定。欧元和 CVE 报价都<b>向上</b>取整（欧元到个位、CVE 到百位）。手册是四舍五入：例子 €283.16 舍成 €283 后毛利只剩 11.93%，CVE 也会吃掉 2% 缓冲。</p>
+      </details>
+    </form>
+
+    <!-- 右：结果 -->
+    <section class="panel sticky" aria-live="polite">
+      <h2>对客报价（每人）</h2>
+      <div class="big"><span class="n" id="qMain">—</span><span class="alt" id="qAlt"></span></div>
+      <div id="status"></div>
+      <table class="calc" id="calc"></table>
+      <p class="muted" id="totalLine"></p>
+
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-lang="zh" aria-selected="true">中文</button>
+        <button type="button" role="tab" data-lang="en" aria-selected="false">English</button>
+        <button type="button" role="tab" data-lang="pt" aria-selected="false">Português</button>
+        <button type="button" role="tab" data-lang="a" aria-selected="false">核价记录（表 A）</button>
+      </div>
+      <pre class="out" id="out"></pre>
+      <div class="copyline">
+        <span class="warn" id="ban"></span>
+        <button type="button" class="btn" id="copy">复制</button>
+      </div>
+    </section>
+  </div>
+
+  <p class="note">规则摘自手册：报价 = max(成本 × (1 + 最低毛利率), 公开价 × 0.95) + 服务费；散客 12%、团队 8%、同业 5%；低于最低毛利率要侯磊本人批；报价当天有效，确认后 24 小时内出票，核价和出票隔了 30 分钟要重核。发给客户的文字里不能出现净价、佣金、加价这类词。</p>
+</div>
+
+<script>
+const DEF={fit:12,group:8,trade:5,feeOw:25,feeRt:40,feeRush:40,feeGroup:0,feeDom:500,domM:8,groupMin:10,rate:110.265,buf:2,pubk:0.95};
+const PK=Object.keys(DEF);
+const $=id=>document.getElementById(id);
+let P={...DEF}, ctype="fit", lang="zh";
+try{const s=JSON.parse(localStorage.getItem("vcq-params")||"null");if(s)P={...DEF,...s};}catch(e){}
+function fillParams(){PK.forEach(k=>$("p_"+k).value=P[k]);}
+function saveParams(){try{localStorage.setItem("vcq-params",JSON.stringify(P));}catch(e){}}
+fillParams();
+
+const SAMPLES={
+  lis:{client:"示例客户",tel:"",route:"RAI–LIS",date:"2026-11-04",flight:"TP1544 01:05→06:15",cls:"Economy",bag:"1×23kg",change:"按航司规则",trip:"ow",zone:"intl",pax:1,ccy:"EUR",net:165,tax:62,iss:3.5,pub:249,final:"",ctype:"fit"},
+  sid:{client:"示例客户",tel:"",route:"RAI–SID",date:"2026-12-24",flight:"",cls:"Economy",bag:"",change:"按航司规则",trip:"ow",zone:"dom",pax:1,ccy:"CVE",net:11138,tax:0,iss:0,pub:"",final:11800,ctype:"fit"},
+  clear:{client:"",tel:"",route:"",date:"",flight:"",cls:"",bag:"",change:"",trip:"ow",zone:"intl",pax:1,ccy:"EUR",net:"",tax:"",iss:"",pub:"",final:"",ctype:"fit"}
+};
+const FIELDS=["client","tel","route","date","flight","cls","bag","change","trip","zone","pax","ccy","net","tax","iss","pub","final"];
+function load(s){FIELDS.forEach(k=>$(k).value=s[k]);setType(s.ctype);calc();}
+function setType(v){ctype=v;document.querySelectorAll("#ctype button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));}
+
+const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:0;};
+const fmtE=v=>"€"+v.toLocaleString("en-US",{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
+const fmtC=v=>Math.round(v).toLocaleString("en-US")+" CVE";
+const fmtCpt=v=>Math.round(v).toLocaleString("de-DE")+" CVE";
+const ceil100=v=>Math.ceil(v/100-1e-9)*100;
+const fmtDate=(d,l)=>{if(!d)return "";const t=new Date(d+"T12:00:00");
+  return l==="zh"?`${t.getMonth()+1}月${t.getDate()}日`:t.toLocaleDateString(l==="pt"?"pt-PT":"en-GB",{day:"numeric",month:"short"});};
+
+let R={};
+function calc(){
+  const ccy=$("ccy").value, rate=P.rate, pax=Math.max(1,Math.round(num("pax")));
+  const isE=ccy==="EUR", toCcy=e=>isE?e:e*rate;           // 欧元参数换成成本币种
+  const dom=$("zone").value==="dom";
+  const m=(dom&&(ctype==="fit"||ctype==="rush")?P.domM:{fit:P.fit,group:P.group,trade:P.trade,rush:P.fit}[ctype])/100;
+  let fee, feeName;
+  if(dom){fee=isE?P.feeDom/rate:P.feeDom;feeName="岛内服务费";}
+  else if(ctype==="fit"){fee=toCcy($("trip").value==="rt"?P.feeRt:P.feeOw);feeName="服务费（"+($("trip").value==="rt"?"往返":"单程")+"）";}
+  else if(ctype==="rush"){fee=toCcy(P.feeRush);feeName="加急服务费";}
+  else if(ctype==="group"){fee=toCcy(P.feeGroup);feeName="团队服务费";}
+  else{fee=0;feeName="服务费（同业不收）";}
+  const cost=num("net")+num("tax")+num("iss");
+  const pub=num("pub");
+  const byMargin=cost*(1+m), byPub=pub*P.pubk;
+  const base=Math.max(byMargin,byPub);
+  const raw=base+fee;
+  let sugg=isE?Math.ceil(raw-1e-9):ceil100(raw);
+  const fin=num("final")>0?num("final"):sugg;
+  const eur=isE?fin:fin/rate;
+  const cve=isE?ceil100(fin*rate*(1+P.buf/100)):fin;
+  const profit=fin-cost, mAct=cost>0?(fin-fee)/cost-1:0;
+  const below=cost>0 && fin-fee < byMargin-0.005;
+  const overPub=pub>0 && fin>pub;
+  R={ccy,isE,pax,m,fee,feeName,cost,pub,byMargin,byPub,base,sugg,fin,eur,cve,profit,mAct,below,overPub,dom};
+
+  const f=v=>isE?fmtE(Math.round(v*100)/100):fmtC(v);
+  $("qMain").textContent=cost>0?(isE?fmtE(fin):fmtC(fin)):"—";
+  $("qAlt").textContent=cost>0?(isE?"≈ "+fmtC(cve):"≈ "+fmtE(Math.round(eur*100)/100)):"";
+  const st=[];
+  if(cost>0){
+    st.push(below?`<span class="pill bad">毛利率 ${(mAct*100).toFixed(1)}%，低于 ${(m*100).toFixed(0)}%，要侯磊批</span>`
+                 :`<span class="pill ok">毛利率 ${(mAct*100).toFixed(1)}%，达标</span>`);
+    if(overPub) st.push(`<span class="pill bad">比公开价高 ${((fin/pub-1)*100).toFixed(0)}%，客户一比价就看到</span>`);
+    if(ctype==="group"&&pax<P.groupMin) st.push(`<span class="pill bad">不到 ${P.groupMin} 人，按手册不算团队</span>`);
+  }
+  $("status").innerHTML=st.length?`<div class="seg">${st.join("")}</div>`:`<span class="muted">填入成本后出结果</span>`;
+  const rows=[
+    ["成本底价（净价 + 税费 + 出票成本）",f(cost)],
+    [`按毛利算：成本 × ${(1+m).toFixed(2)}`,f(byMargin)],
+    pub>0?[`按公开价算：${f(pub)} × ${P.pubk}`,f(byPub)]:null,
+    ["取高",f(base)],
+    [feeName,f(fee)],
+    ["建议价"+(isE?"（向上取整到欧元）":"（向上取整到百位）"),f(sugg)],
+    num("final")>0?["实际报价（手填）",f(fin)]:null,
+    ["每人毛利（含服务费）",f(profit)],
+  ].filter(Boolean);
+  $("calc").innerHTML=rows.map((r,i)=>`<tr class="${i===rows.length-1?"sum":""}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+  $("totalLine").textContent=cost>0&&pax>1?`${pax} 人合计：${isE?fmtE(fin*pax)+" ≈ "+fmtC(cve*pax):fmtC(fin*pax)}`:"";
+  render();
+}
+
+const BAN=["净价","协议价","代理价","佣金","返点","加价","底价","net fare","contracted","agent fare","commission","rebate","markup","bottom price","tarifa líquida","tarifa contratada","comissão","majoração","margem"];
+function priceStr(l){
+  const {isE,fin,cve,eur}=R;
+  if(isE) return l==="pt"?`€${fin} (${fmtCpt(cve)})`:`€${fin} (${fmtC(cve)})`;
+  return l==="pt"?`${fmtCpt(fin)} (≈ €${eur.toFixed(0)})`:`${fmtC(fin)} (≈ €${eur.toFixed(0)})`;
+}
+function quoteText(l){
+  if(!(R.cost>0)) return "填入成本后生成。";
+  const v=id=>$(id).value.trim();
+  const route=v("route")||"—", d=fmtDate(v("date"),l), fl=v("flight"), cls=v("cls"), bag=v("bag"), ch=v("change");
+  const g=ctype==="group", tr=ctype==="trade", pax=R.pax, per=pax>1;
+  const head=[route,d].filter(Boolean).join(" · ")+(fl?" · "+fl:"");
+  if(l==="zh") return [
+    `${v("client")?v("client")+" 您好，":""}报价如下：`,
+    `航线与日期：${head}${g?`（${pax} 人）`:""}`,
+    `舱位与行李：${[cls,bag].filter(Boolean).join("，")||"—"}`,
+    `总价：${per?"每人 ":""}${priceStr("zh")}，含税含出票${per?`；${pax} 人合计 ${R.isE?fmtE(R.fin*pax):fmtC(R.fin*pax)}`:""}`,
+    `有效期：报价当日有效`,
+    `改退：${ch||"按航司规则"}`,
+    g?`付款：确认时付 50% 定金，出票前付清；出票后不可退`:`付款：BAI 公司账户（欧元 / 美元 / 埃斯库多）或锦正国内公户（人民币）`,
+    `出票：确认后 24 小时内出票，逾期需重新核价`,
+    `联系：info@vctravel.group · www.vctravel.group`
+  ].join("\n");
+  if(l==="en") return [
+    `Quotation — ${head}${g?` · ${pax} pax`:""}`,
+    `Class & baggage: ${[cls,bag].filter(Boolean).join(", ")||"—"}`,
+    `Total: ${per?"per pax ":""}${priceStr("en")}, taxes and issuing included${per?`; ${pax} pax total ${R.isE?fmtE(R.fin*pax):fmtC(R.fin*pax)}`:""}`,
+    `Validity: valid today only`,
+    `Changes & refund: ${ch&&!/[\u4e00-\u9fa5]/.test(ch)?ch:"per airline rules"}${g?"; non-refundable once ticketed":""}`,
+    g?`Payment: 50% deposit on confirmation, balance before ticketing`:tr?`Payment: settlement per booking; licensed trade only`:`Payment: BAI company account (EUR / USD / CVE) or Jinzheng CNY company account`,
+    `Ticketing: within 24h of confirmation; re-quote after that`,
+    `Contact: info@vctravel.group · www.vctravel.group`
+  ].join("\n");
+  if(l==="pt") return [
+    `Cotação — ${head}${g?` · ${pax} pax`:""}`,
+    `Classe e bagagem: ${[cls,bag].filter(Boolean).join(", ")||"—"}`,
+    `Total: ${per?"por pax ":""}${priceStr("pt")}, taxas e emissão incluídas${per?`; total ${pax} pax ${R.isE?"€"+R.fin*pax:fmtCpt(R.fin*pax)}`:""}`,
+    `Validade: válida no dia`,
+    `Remarcação e reembolso: conforme regras da companhia${g?"; não reembolsável após emissão":""}`,
+    g?`Pagamento: sinal de 50% na confirmação, liquidação antes da emissão`:tr?`Pagamento: liquidação por reserva; só agências licenciadas`:`Pagamento: conta BAI da empresa (EUR / USD / CVE) ou conta CNY Jinzheng`,
+    `Prazo de emissão: em 24h após confirmação; rever depois`,
+    `Contacto: info@vctravel.group · www.vctravel.group`
+  ].join("\n");
+  // 表 A 一行，Tab 分隔，可直接贴进表格
+  const t=new Date(), pad=n=>String(n).padStart(2,"0");
+  const day=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+  const c=R.isE?"€":"CVE ";
+  return "日期\t客户\t航线\t航班/舱位\t运价代码\t净价\t税费\t成本\t报价\t毛利率\t核价人\n"+
+    [day,v("client"),route,[fl,cls].filter(Boolean).join(" / "),"",c+num("net"),c+num("tax"),c+R.cost.toFixed(2).replace(/\.00$/,""),c+R.fin,(R.mAct*100).toFixed(1)+"%"+(R.below?"（需侯磊批）":""),""].join("\t")+
+    "\n\n报价前自查 6 项：舱位字母、运价代码、行李件数、税费合计、改退规则、公开价比对。答不上来不报价。";
+}
+function render(){
+  const t=quoteText(lang); $("out").textContent=t;
+  const hit=lang==="a"?[]:BAN.filter(w=>t.toLowerCase().includes(w.toLowerCase()));
+  $("ban").textContent=hit.length?"报价文字里有禁用词："+hit.join("、")+"，发出前删掉":"";
+}
+
+document.querySelectorAll("[data-sample]").forEach(b=>b.addEventListener("click",()=>load(SAMPLES[b.dataset.sample])));
+document.querySelectorAll("#ctype button").forEach(b=>b.addEventListener("click",()=>{setType(b.dataset.v);calc();}));
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{
+  lang=b.dataset.lang;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));render();}));
+$("f").addEventListener("input",e=>{
+  if(e.target.id.startsWith("p_")){const k=e.target.id.slice(2),v=parseFloat(e.target.value);if(isFinite(v)){P[k]=v;saveParams();}}
+  calc();});
+$("f").addEventListener("submit",e=>e.preventDefault());
+$("resetP").addEventListener("click",()=>{P={...DEF};fillParams();saveParams();calc();});
+$("copy").addEventListener("click",()=>{
+  const t=$("out").textContent, b=$("copy");
+  const done=()=>{b.textContent="已复制";setTimeout(()=>b.textContent="复制",1500);};
+  const sel=()=>{const r=document.createRange();r.selectNodeContents($("out"));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="已选中，按 ⌘C";};
+  try{navigator.clipboard.writeText(t).then(done,sel);}catch(e){sel();}
+});
+load(SAMPLES.lis);
+</script>
+</body></html>
