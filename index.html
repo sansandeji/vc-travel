@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN" data-l="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VC Travel and Tour</title>
+<meta name="description" content="VC Travel and Tour · 佛得角普拉亚本地旅行社：机票代订、签证、酒店、一日游、货运、翻译地陪。">
+<style>
+:root{
+  --ink:#14213d; --ink2:#44506a; --muted:#7a8499;
+  --sea:#0b5c8a; --sea2:#e8f2f8; --sun:#e8792b; --sun2:#fdf1e7;
+  --bg:#faf8f4; --card:#ffffff; --line:#e7e3dc;
+  --r:14px; --max:1120px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,"Noto Sans SC",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--sea);text-decoration:none}
+a:hover{text-decoration:underline}
+img{max-width:100%}
+
+/* language switching */
+html[data-l=zh] .en, html[data-l=zh] .pt,
+html[data-l=en] .zh, html[data-l=en] .pt,
+html[data-l=pt] .zh, html[data-l=pt] .en{display:none!important}
+
+.wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
+@media (max-width:600px){.wrap{padding:0 16px}}
+
+/* header */
+header{position:sticky;top:0;z-index:10;background:rgba(250,248,244,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:20px;height:64px}
+.logo{font-weight:800;letter-spacing:.02em;font-size:19px;color:var(--ink);white-space:nowrap}
+.logo b{color:var(--sun)}
+nav{display:flex;gap:4px;margin-left:auto}
+nav a{color:var(--ink2);padding:6px 10px;border-radius:8px;font-size:15px}
+nav a:hover{background:var(--sea2);text-decoration:none;color:var(--sea)}
+.langs{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex-shrink:0}
+.langs button{border:0;background:transparent;padding:5px 11px;font:inherit;font-size:13px;color:var(--ink2);cursor:pointer}
+.langs button[aria-pressed=true]{background:var(--ink);color:#fff}
+@media (max-width:860px){nav{display:none}.langs{margin-left:auto}}
+
+/* hero */
+.hero{background:linear-gradient(160deg,#0b5c8a 0%,#0e3f63 60%,#14213d 100%);color:#fff;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-120px;bottom:-160px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(232,121,43,.45),rgba(232,121,43,0) 70%)}
+.hero .wrap{position:relative;z-index:1;padding-top:84px;padding-bottom:84px}
+.kicker{display:inline-block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.12);padding:4px 12px;border-radius:999px}
+.hero h1{font-size:clamp(30px,5vw,52px);line-height:1.2;margin:18px 0 14px;font-weight:800;max-width:760px}
+.hero p{font-size:clamp(16px,2vw,19px);color:rgba(255,255,255,.85);max-width:640px;margin:0 0 28px}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;font-weight:600;font-size:15px}
+.btn:hover{text-decoration:none;filter:brightness(1.06)}
+.btn.primary{background:var(--sun);color:#fff}
+.btn.ghost{border:1px solid rgba(255,255,255,.5);color:#fff}
+.facts{display:flex;flex-wrap:wrap;gap:28px;margin-top:44px;font-size:14px;color:rgba(255,255,255,.75)}
+.facts strong{display:block;color:#fff;font-size:17px}
+
+/* sections */
+section{padding:72px 0}
+section.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+h2{font-size:clamp(24px,3.2vw,32px);margin:0 0 8px;line-height:1.3}
+.sub{color:var(--muted);margin:0 0 36px}
+.grid{display:grid;gap:18px}
+.g3{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.g2{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+@media (max-width:400px){.g2,.g3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px 22px 20px}
+section.alt .card{background:var(--bg)}
+.card h3{margin:0 0 6px;font-size:18px}
+.card p{margin:0;color:var(--ink2);font-size:15px}
+.ico{width:40px;height:40px;border-radius:10px;background:var(--sea2);color:var(--sea);display:grid;place-items:center;margin-bottom:14px}
+.ico svg{width:22px;height:22px}
+
+/* tours */
+.tour{display:flex;flex-direction:column}
+.tour .price{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;color:var(--muted)}
+.tour .price b{font-size:22px;color:var(--sun)}
+.tag{display:inline-block;font-size:12px;color:var(--sea);background:var(--sea2);padding:2px 9px;border-radius:999px;margin-bottom:10px;align-self:flex-start}
+.note{font-size:14px;color:var(--muted);margin-top:18px}
+
+/* steps */
+.steps{counter-reset:s;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.step{counter-increment:s;padding:20px;border-radius:var(--r);background:var(--sun2)}
+.step::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--sun);color:#fff;font-weight:700;margin-bottom:10px}
+.step h3{margin:0 0 4px;font-size:17px}
+.step p{margin:0;font-size:14px;color:var(--ink2)}
+
+/* about */
+dl.kv{margin:0;display:grid;grid-template-columns:auto 1fr;gap:0}
+dl.kv dt,dl.kv dd{padding:11px 0;border-bottom:1px solid var(--line);margin:0;font-size:15px}
+dl.kv dt{color:var(--muted);padding-right:18px;white-space:nowrap}
+dl.kv dd{font-weight:600;word-break:break-word}
+dl.kv > :nth-last-child(-n+2){border-bottom:0}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600;letter-spacing:.02em}
+.copy{border:0;background:none;color:var(--sun);cursor:pointer;font-size:13px;padding:0 0 0 8px}
+
+/* contact */
+footer{background:var(--ink);color:rgba(255,255,255,.8);padding:60px 0 30px}
+footer h2{color:#fff}
+footer a{color:#fff}
+.cgrid{display:grid;gap:28px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));margin-top:24px}
+.cgrid h3{color:#fff;font-size:16px;margin:0 0 8px}
+.cgrid p{margin:0;font-size:15px}
+.legal{margin-top:44px;padding-top:20px;border-top:1px solid rgba(255,255,255,.12);font-size:13px;color:rgba(255,255,255,.5)}
+.wa{position:fixed;right:18px;bottom:18px;z-index:20;width:54px;height:54px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.wa svg{width:28px;height:28px;fill:#fff}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#top">VC <b>TRAVEL</b> AND TOUR</a>
+    <nav>
+      <a href="#services"><span class="zh">服务</span><span class="en">Services</span><span class="pt">Serviços</span></a>
+      <a href="#tours"><span class="zh">一日游</span><span class="en">Day tours</span><span class="pt">Passeios</span></a>
+      <a href="#how"><span class="zh">怎么下单</span><span class="en">How to book</span><span class="pt">Como reservar</span></a>
+      <a href="#about"><span class="zh">关于我们</span><span class="en">About</span><span class="pt">Sobre nós</span></a>
+      <a href="#pay"><span class="zh">付款</span><span class="en">Payment</span><span class="pt">Pagamento</span></a>
+      <a href="#contact"><span class="zh">联系</span><span class="en">Contact</span><span class="pt">Contacto</span></a>
+    </nav>
+    <div class="langs" role="group" aria-label="Language">
+      <button data-set="zh" aria-pressed="true">中文</button>
+      <button data-set="en" aria-pressed="false">EN</button>
+      <button data-set="pt" aria-pressed="false">PT</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<div class="hero">
+  <div class="wrap">
+    <span class="kicker"><span class="zh">佛得角 · 普拉亚</span><span class="en">Praia · Cabo Verde</span><span class="pt">Praia · Cabo Verde</span></span>
+    <h1>
+      <span class="zh">在佛得角，出行办事找一个说中文的本地团队</span>
+      <span class="en">Your local travel team in Cabo Verde — we speak Chinese, English and Portuguese</span>
+      <span class="pt">A sua agência local em Cabo Verde — falamos chinês, inglês e português</span>
+    </h1>
+    <p>
+      <span class="zh">机票代订、签证材料、酒店、一日游、货运和翻译地陪。先报价、后付款，款项只走公司对公账户。</span>
+      <span class="en">Flights, visa paperwork, hotels, day tours, freight and interpreters. You get a quote first, and all payments go to our company bank accounts only.</span>
+      <span class="pt">Bilhetes de avião, vistos, hotéis, passeios, carga e intérpretes. Primeiro enviamos o orçamento; todos os pagamentos são feitos apenas para as contas bancárias da empresa.</span>
+    </p>
+    <div class="btns">
+      <a class="btn primary" href="https://wa.me/2389260602" target="_blank" rel="noopener">
+        <span class="zh">WhatsApp 咨询报价</span><span class="en">Get a quote on WhatsApp</span><span class="pt">Pedir orçamento no WhatsApp</span>
+      </a>
+      <a class="btn ghost" href="mailto:info@vctravel.group">info@vctravel.group</a>
+    </div>
+    <div class="facts">
+      <div><strong>IATA TIDS 96249252</strong><span class="zh">注册旅行服务商</span><span class="en">Registered travel intermediary</span><span class="pt">Intermediário registado</span></div>
+      <div><strong>NIF 219812993</strong><span class="zh">佛得角注册公司</span><span class="en">Company registered in Cabo Verde</span><span class="pt">Empresa registada em Cabo Verde</span></div>
+      <div><strong>中文 · EN · PT</strong><span class="zh">三语服务</span><span class="en">Three languages</span><span class="pt">Três línguas</span></div>
+    </div>
+  </div>
+</div>
+
+<section id="services">
+  <div class="wrap">
+    <h2><span class="zh">我们能帮你做什么</span><span class="en">What we do</span><span class="pt">O que fazemos</span></h2>
+    <p class="sub"><span class="zh">每一项都先给书面报价，确认后再付款。</span><span class="en">Every job starts with a written quote. You pay only after you confirm.</span><span class="pt">Cada serviço começa com um orçamento escrito. Só paga depois de confirmar.</span></p>
+    <div class="grid g3">
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16l20-6-20-6 4 6-4 6z"/><path d="M6 10h8"/></svg></div>
+        <h3><span class="zh">机票代订</span><span class="en">Flight booking</span><span class="pt">Reserva de voos</span></h3>
+        <p><span class="zh">佛得角往返里斯本、欧洲、中国和非洲各地。多家航司比价，告诉你含不含行李、能不能改退，再出票。</span><span class="en">Cabo Verde to Lisbon, Europe, China and Africa. We compare airlines and explain baggage and change rules before ticketing.</span><span class="pt">Cabo Verde para Lisboa, Europa, China e África. Comparamos companhias e explicamos bagagem e regras de alteração antes de emitir.</span></p>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div>
+        <h3><span class="zh">签证与证件</span><span class="en">Visas &amp; documents</span><span class="pt">Vistos e documentos</span></h3>
+        <p><span class="zh">佛得角入境、申根、中国签证的材料清单、填表、预约和翻译。签证结果由使领馆决定，我们不承诺包过。</span><span class="en">Checklists, forms, appointments and translation for Cabo Verde, Schengen and China visas. Decisions are made by the consulate; we never promise approval.</span><span class="pt">Listas de documentos, formulários, marcações e traduções para vistos de Cabo Verde, Schengen e China. A decisão é do consulado; não garantimos aprovação.</span></p>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></svg></div>
+        <h3><span class="zh">酒店与租车</span><span class="en">Hotels &amp; car hire</span><span class="pt">Hotéis e aluguer de carros</span></h3>
+        <p><span class="zh">按预算帮你查房、比价、预订；普拉亚和萨尔岛租车、接送机。</span><span class="en">We search, compare and book hotels to your budget, and arrange car hire and airport transfers in Praia and Sal.</span><span class="pt">Pesquisamos e reservamos hotéis conforme o seu orçamento; aluguer de carros e transferes no Praia e no Sal.</span></p>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg></div>
+        <h3><span class="zh">商务接待与地陪翻译</span><span class="en">Business visits &amp; interpreters</span><span class="pt">Visitas de negócios e intérpretes</span></h3>
+        <p><span class="zh">来佛得角考察、开会、办公司：接机、行程安排、中葡英翻译陪同。</span><span class="en">For trade visits, meetings or setting up a company: pickup, scheduling and Chinese–Portuguese–English interpreting.</span><span class="pt">Para visitas comerciais, reuniões ou abertura de empresa: receção, agenda e interpretação chinês–português–inglês.</span></p>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></div>
+        <h3><span class="zh">货运与采购</span><span class="en">Freight &amp; sourcing</span><span class="pt">Carga e compras</span></h3>
+        <p><span class="zh">中国到佛得角的空运、海运，代找工厂、验货、代采购。按重量和品类单独报价。</span><span class="en">Air and sea freight from China to Cabo Verde, factory sourcing and inspection. Quoted per shipment.</span><span class="pt">Carga aérea e marítima da China para Cabo Verde, procura de fábricas e inspeção. Orçamento por envio.</span></p>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0114 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
+        <h3><span class="zh">定制行程</span><span class="en">Tailor-made trips</span><span class="pt">Viagens à medida</span></h3>
+        <p><span class="zh">圣地亚哥岛、萨尔岛、圣维森特岛跳岛游，或去葡萄牙、欧洲的出境行程。</span><span class="en">Island hopping across Santiago, Sal and São Vicente, or onward trips to Portugal and Europe.</span><span class="pt">Roteiros entre Santiago, Sal e São Vicente, ou viagens para Portugal e Europa.</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tours" class="alt">
+  <div class="wrap">
+    <h2><span class="zh">圣地亚哥岛一日游</span><span class="en">Santiago Island day tours</span><span class="pt">Passeios de um dia na ilha de Santiago</span></h2>
+    <p class="sub"><span class="zh">普拉亚酒店接送，中文或英文导游，小团出行。</span><span class="en">Hotel pickup in Praia, Chinese- or English-speaking guide, small groups.</span><span class="pt">Recolha no hotel na Praia, guia em chinês ou inglês, grupos pequenos.</span></p>
+    <div class="grid g2">
+      <div class="card tour">
+        <span class="tag">UNESCO</span>
+        <h3><span class="zh">旧城 Cidade Velha</span><span class="en">Cidade Velha old town</span><span class="pt">Cidade Velha</span></h3>
+        <p><span class="zh">世界遗产，西非最早的欧洲殖民城，古堡、老街、海边午后。</span><span class="en">World Heritage Site and the oldest colonial town in West Africa: fort, old streets and the seafront.</span><span class="pt">Património Mundial e a mais antiga cidade colonial da África Ocidental: fortaleza, ruas antigas e orla.</span></p>
+        <div class="price"><span class="zh">1–2 人包价 · 3 人起每人 €35</span><span class="en">1–2 people · from 3: €35 pp</span><span class="pt">1–2 pessoas · a partir de 3: €35 p.p.</span><b>€100</b></div>
+      </div>
+      <div class="card tour">
+        <span class="tag"><span class="zh">高原 · 集市</span><span class="en">Highlands · market</span><span class="pt">Planalto · mercado</span></span>
+        <h3><span class="zh">高原区阿索马达集市</span><span class="en">Assomada market</span><span class="pt">Mercado de Assomada</span></h3>
+        <p><span class="zh">岛中部高原小镇和本地集市，看看佛得角人的日常。</span><span class="en">A highland town and its local market — everyday life in Cabo Verde.</span><span class="pt">Vila do planalto e o seu mercado local — o dia a dia cabo-verdiano.</span></p>
+        <div class="price"><span class="zh">1–2 人包价 · 3 人起每人 €35</span><span class="en">1–2 people · from 3: €35 pp</span><span class="pt">1–2 pessoas · a partir de 3: €35 p.p.</span><b>€100</b></div>
+      </div>
+      <div class="card tour">
+        <span class="tag"><span class="zh">徒步</span><span class="en">Hiking</span><span class="pt">Caminhada</span></span>
+        <h3><span class="zh">Calabaceira 山谷徒步</span><span class="en">Calabaceira valley hike</span><span class="pt">Caminhada no vale da Calabaceira</span></h3>
+        <p><span class="zh">火山地貌和山谷小路，适合有一定体力的游客。</span><span class="en">Volcanic landscape and valley trails, for reasonably fit walkers.</span><span class="pt">Paisagem vulcânica e trilhos de vale, para quem tem boa condição física.</span></p>
+        <div class="price"><span class="zh">1–2 人包价 · 3 人起每人 €60</span><span class="en">1–2 people · from 3: €60 pp</span><span class="pt">1–2 pessoas · a partir de 3: €60 p.p.</span><b>€110</b></div>
+      </div>
+      <div class="card tour">
+        <span class="tag"><span class="zh">含午餐</span><span class="en">Lunch included</span><span class="pt">Almoço incluído</span></span>
+        <h3><span class="zh">圣地亚哥全岛一日</span><span class="en">Santiago round-the-island</span><span class="pt">Volta à ilha de Santiago</span></h3>
+        <p><span class="zh">从普拉亚出发绕岛一圈，旧城、高原、北部海湾塔拉法尔。</span><span class="en">A full loop from Praia: Cidade Velha, the highlands and Tarrafal bay in the north.</span><span class="pt">Volta completa a partir da Praia: Cidade Velha, planalto e baía do Tarrafal.</span></p>
+        <div class="price"><span class="zh">1–2 人包价 · 3 人起每人 €110</span><span class="en">1–2 people · from 3: €110 pp</span><span class="pt">1–2 pessoas · a partir de 3: €110 p.p.</span><b>€210</b></div>
+      </div>
+    </div>
+    <p class="note"><span class="zh">多日团（如圣地亚哥 5 日）请联系我们按人数和日期报价。价格以书面报价为准。</span><span class="en">Multi-day tours (e.g. 5 days on Santiago) are quoted by group size and dates. The written quote is final.</span><span class="pt">Circuitos de vários dias (ex.: 5 dias em Santiago) com orçamento conforme o grupo e as datas. Vale o orçamento escrito.</span></p>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2><span class="zh">怎么下单</span><span class="en">How to book</span><span class="pt">Como reservar</span></h2>
+    <p class="sub"><span class="zh">四步，全程有书面记录。</span><span class="en">Four steps, everything in writing.</span><span class="pt">Quatro passos, tudo por escrito.</span></p>
+    <div class="steps">
+      <div class="step"><h3><span class="zh">告诉我们需求</span><span class="en">Tell us what you need</span><span class="pt">Diga-nos o que precisa</span></h3><p><span class="zh">WhatsApp、微信或邮件：日期、人数、目的地。</span><span class="en">WhatsApp, WeChat or email: dates, people, destination.</span><span class="pt">WhatsApp, WeChat ou e-mail: datas, pessoas, destino.</span></p></div>
+      <div class="step"><h3><span class="zh">收到书面报价</span><span class="en">Get a written quote</span><span class="pt">Receba o orçamento</span></h3><p><span class="zh">列明价格、包含什么、改退规则和有效期。</span><span class="en">Price, what's included, change rules and validity.</span><span class="pt">Preço, o que inclui, regras de alteração e validade.</span></p></div>
+      <div class="step"><h3><span class="zh">对公付款</span><span class="en">Pay the company</span><span class="pt">Pague à empresa</span></h3><p><span class="zh">只付到下方公司账户，备注订单号。</span><span class="en">Only to the company accounts below, with your order number.</span><span class="pt">Apenas para as contas da empresa abaixo, com o n.º da encomenda.</span></p></div>
+      <div class="step"><h3><span class="zh">出票 / 出行</span><span class="en">Ticket &amp; travel</span><span class="pt">Emissão e viagem</span></h3><p><span class="zh">发电子票或确认单，行程中有人跟进。</span><span class="en">We send e-tickets or confirmations and stay in touch during your trip.</span><span class="pt">Enviamos bilhetes ou confirmações e acompanhamos a sua viagem.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<section id="about" class="alt">
+  <div class="wrap">
+    <div class="grid g2" style="align-items:start">
+      <div>
+        <h2><span class="zh">关于我们</span><span class="en">About us</span><span class="pt">Sobre nós</span></h2>
+        <p style="color:var(--ink2)"><span class="zh">VC Travel and Tour 是在佛得角普拉亚注册的旅行服务公司，2026 年成立。团队有中国和本地同事，服务在佛华人、来佛考察的中国企业，以及去中国和欧洲的本地客户。</span><span class="en">VC Travel and Tour is a travel services company registered in Praia, Cabo Verde, founded in 2026. Our team is Chinese and local. We serve the Chinese community in Cabo Verde, Chinese companies visiting the islands, and local travellers heading to China and Europe.</span><span class="pt">A VC Travel and Tour é uma empresa de serviços de viagem registada na Praia, Cabo Verde, fundada em 2026. A equipa é composta por colegas chineses e locais. Servimos a comunidade chinesa em Cabo Verde, empresas chinesas em visita e clientes locais que viajam para a China e a Europa.</span></p>
+        <p style="color:var(--ink2)"><span class="zh">我们只写已经能做的事。哪项服务需要通过合作伙伴完成，报价时会说清楚。</span><span class="en">We only list what we can actually deliver. If a service runs through a partner, we tell you in the quote.</span><span class="pt">Só anunciamos o que conseguimos realmente fazer. Se um serviço for prestado através de um parceiro, indicamos no orçamento.</span></p>
+      </div>
+      <div class="card">
+        <dl class="kv">
+          <dt><span class="zh">公司</span><span class="en">Company</span><span class="pt">Empresa</span></dt><dd>VC Travel and Tour, Sociedade Unipessoal Lda</dd>
+          <dt>NIF</dt><dd class="mono">219812993</dd>
+          <dt>IATA</dt><dd><span class="zh">TIDS 注册服务商 · 96249252</span><span class="en">TIDS registered · 96249252</span><span class="pt">Registo TIDS · 96249252</span></dd>
+          <dt><span class="zh">系统</span><span class="en">System</span><span class="pt">Sistema</span></dt><dd><span class="zh">Amadeus 查价订位</span><span class="en">Amadeus fare search &amp; reservations</span><span class="pt">Amadeus para pesquisa e reservas</span></dd>
+          <dt><span class="zh">地址</span><span class="en">Address</span><span class="pt">Morada</span></dt><dd>Palmarejo, Praia, Cabo Verde</dd>
+          <dt><span class="zh">语言</span><span class="en">Languages</span><span class="pt">Línguas</span></dt><dd>中文 · English · Português</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pay">
+  <div class="wrap">
+    <h2><span class="zh">付款方式</span><span class="en">Payment</span><span class="pt">Pagamento</span></h2>
+    <p class="sub"><span class="zh">所有款项只付到公司对公账户，任何人让你转到个人账户都请先联系我们核实。</span><span class="en">Pay only to the company accounts. If anyone asks you to pay a personal account, contact us first.</span><span class="pt">Pague apenas para as contas da empresa. Se alguém pedir pagamento para uma conta pessoal, contacte-nos primeiro.</span></p>
+    <div class="grid g2">
+      <div class="card">
+        <h3><span class="zh">佛得角 BAI 对公账户</span><span class="en">Cabo Verde · BAI company account</span><span class="pt">Cabo Verde · conta BAI da empresa</span></h3>
+        <dl class="kv">
+          <dt><span class="zh">收款方</span><span class="en">Beneficiary</span><span class="pt">Beneficiário</span></dt><dd>VC TRAVEL AND TOUR, SOCIEDADE UNIPESSOAL LDA</dd>
+          <dt><span class="zh">银行</span><span class="en">Bank</span><span class="pt">Banco</span></dt><dd>Banco Angolano de Investimentos (BAI) · Praia</dd>
+          <dt>SWIFT</dt><dd class="mono">BAIPCVCV<button class="copy" data-c="BAIPCVCV">⧉</button></dd>
+          <dt>IBAN · CVE</dt><dd class="mono">CV64 0008 1004 0008 6166 0017 3<button class="copy" data-c="CV64000810040008616600173">⧉</button></dd>
+          <dt>IBAN · USD</dt><dd class="mono">CV64 0008 1004 0008 6166 0027 0<button class="copy" data-c="CV64000810040008616600270">⧉</button></dd>
+          <dt>IBAN · EUR</dt><dd class="mono">CV64 0008 1004 0008 6166 0036 7<button class="copy" data-c="CV64000810040008616600367">⧉</button></dd>
+        </dl>
+      </div>
+      <div class="card">
+        <h3><span class="zh">国内人民币对公账户</span><span class="en">China · RMB company account</span><span class="pt">China · conta em RMB</span></h3>
+        <dl class="kv">
+          <dt><span class="zh">收款方</span><span class="en">Beneficiary</span><span class="pt">Beneficiário</span></dt><dd>锦正投资（海南）</dd>
+          <dt><span class="zh">开户行</span><span class="en">Bank</span><span class="pt">Banco</span></dt><dd>招商银行股份有限公司海口国瑞支行</dd>
+          <dt><span class="zh">联行号</span><span class="en">CNAPS</span><span class="pt">CNAPS</span></dt><dd class="mono">308641000092<button class="copy" data-c="308641000092">⧉</button></dd>
+          <dt><span class="zh">账号</span><span class="en">Account</span><span class="pt">Conta</span></dt><dd class="mono">8989 0284 4810 555<button class="copy" data-c="898902844810555">⧉</button></dd>
+        </dl>
+        <p class="note" style="margin-top:12px"><span class="zh">微信、支付宝、网银都可以转入对公账户。</span><span class="en">Transfers from WeChat Pay, Alipay or online banking are accepted.</span><span class="pt">Aceitamos transferências por WeChat Pay, Alipay ou banco online.</span></p>
+      </div>
+    </div>
+    <p class="note"><span class="zh">转账请备注付款人姓名和订单号，境外中间行费用由付款方承担，转账凭证发 info@vctravel.group。本地 vinti4 卡和 Visa / Mastercard 可在办公室刷卡。</span><span class="en">Please include your name and order number. Intermediary bank fees are paid by the sender. Send the transfer receipt to info@vctravel.group. vinti4 and Visa / Mastercard are accepted at our office.</span><span class="pt">Indique o seu nome e o n.º da encomenda. As comissões de bancos intermediários são pagas pelo ordenante. Envie o comprovativo para info@vctravel.group. Aceitamos vinti4 e Visa / Mastercard no escritório.</span></p>
+  </div>
+</section>
+</main>
+
+<footer id="contact">
+  <div class="wrap">
+    <h2><span class="zh">联系我们</span><span class="en">Contact us</span><span class="pt">Contacte-nos</span></h2>
+    <div class="cgrid">
+      <div><h3>WhatsApp · <span class="zh">电话</span><span class="en">Phone</span><span class="pt">Telefone</span></h3><p><a href="https://wa.me/2389260602" target="_blank" rel="noopener">+238 926 06 02</a></p></div>
+      <div><h3>E-mail</h3><p><a href="mailto:info@vctravel.group">info@vctravel.group</a></p></div>
+      <div><h3><span class="zh">普拉亚办公室</span><span class="en">Praia office</span><span class="pt">Escritório na Praia</span></h3><p>Palmarejo, Praia, Cabo Verde</p></div>
+      <div><h3><span class="zh">中国联络人 · Sam（东莞）</span><span class="en">China contact · Sam (Dongguan)</span><span class="pt">Contacto na China · Sam (Dongguan)</span></h3><p><a href="tel:+8618868869163">+86 188 6886 9163</a></p></div>
+    </div>
+    <div class="legal">© 2026 VC Travel and Tour, Sociedade Unipessoal Lda · NIF 219812993 · Praia, Cabo Verde</div>
+  </div>
+</footer>
+
+<a class="wa" href="https://wa.me/2389260602" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.7-.3-1.4-.7-2-1.3-.5-.5-1-1.1-1.3-1.7-.1-.2 0-.4.1-.5l.4-.4.2-.4v-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3c-.3.3-1 1-1 2.3s1 2.7 1.1 2.9c.1.2 2 3.1 4.9 4.3 1.8.8 2.5.8 3.4.7.6-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg></a>
+
+<script>
+(function(){
+  var root=document.documentElement, btns=document.querySelectorAll('.langs button');
+  var titles={zh:'VC Travel and Tour · 佛得角本地旅行社',en:'VC Travel and Tour · Local travel agency in Cabo Verde',pt:'VC Travel and Tour · Agência de viagens em Cabo Verde'};
+  function set(l){
+    root.setAttribute('data-l',l);
+    root.lang={zh:'zh-CN',en:'en',pt:'pt'}[l];
+    document.title=titles[l];
+    btns.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.set===l)});
+    try{localStorage.setItem('vc-lang',l)}catch(e){}
+  }
+  btns.forEach(function(b){b.addEventListener('click',function(){set(b.dataset.set)})});
+  var saved=null; try{saved=localStorage.getItem('vc-lang')}catch(e){}
+  var nav=(navigator.language||'').toLowerCase();
+  set(saved||(nav.indexOf('zh')===0?'zh':nav.indexOf('pt')===0?'pt':nav?'en':'zh'));
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.title='Copy';
+    b.addEventListener('click',function(){
+      var t=b.dataset.c;
+      (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='✓';setTimeout(function(){b.textContent='⧉'},1200)},function(){});
+    });
+  });
+})();
+</script>
+</body>
+</html>
