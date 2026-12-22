@@ -66,6 +66,10 @@ textarea{min-height:104px;resize:vertical;line-height:1.45}
 .pbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
 label.main{color:var(--fg);font-weight:500}
 label.main input{font-size:18px;padding:8px 10px;border-color:var(--accent)}
+#opts .opt{display:block;width:100%;text-align:left;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);font:inherit;font-size:13px;cursor:pointer}
+#opts .opt[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+#opts .opt b{font-size:15px;margin-right:8px}
+#opts .tag{color:var(--bad,#b3261e);margin-left:6px}
 #shots img{display:block;max-width:100%;max-height:260px;margin-top:6px;border:1px solid var(--line,#ccc);border-radius:4px;cursor:zoom-in}
 #shots img.full{max-height:none;cursor:zoom-out}
 body.drag #paste{outline:2px dashed var(--accent)}
@@ -86,10 +90,11 @@ details .row{margin-top:10px}
   <div class="grid">
     <!-- 左：填单 -->
     <form class="panel" id="f" autocomplete="off">
-      <label class="main" for="paste">把 BlueBerry 或 Amadeus 的报价文字或截图贴到这里，自动填好</label>
+      <label class="main" for="paste">把 BlueBerry 或 Amadeus 的报价文字，或携程、飞猪截图贴到这里，自动填好</label>
       <textarea id="paste" spellcheck="false" placeholder="例如：&#10;1 DT 503 27 DEC 7 RAIDSS HK1 1155 1420&#10;PRIX -- 52800 CVE&#10;BAG -- 1PC"></textarea>
       <div class="pbar"><button type="button" class="btn" id="pick">选图片 / 拍照</button><span id="ocrMsg" aria-live="polite">截图也可以直接粘贴或拖进来，裁到只剩报价那段最准；图片不上传</span></div>
       <input type="file" id="img" accept="image/*" multiple hidden>
+      <div id="opts"></div>
       <div id="shots"></div>
       <div id="found" aria-live="polite"></div>
       <div class="pbar">
@@ -102,7 +107,7 @@ details .row{margin-top:10px}
       <h2>算价只要这几项</h2>
       <div class="row">
         <label class="main">成本（每人，含税总价）<input id="net" type="number" inputmode="decimal" step="0.01" min="0"></label>
-        <label>币种<select id="ccy"><option value="CVE">埃斯库多 CVE</option><option value="EUR">欧元 EUR</option></select></label>
+        <label>币种<select id="ccy"><option value="CVE">埃斯库多 CVE</option><option value="EUR">欧元 EUR</option><option value="CNY">人民币 CNY</option></select></label>
         <label>官网价（公开价，选填）<input id="pub" type="number" inputmode="decimal" step="0.01" min="0"></label>
       </div>
       <div class="seg" id="ctype" role="group" aria-label="客户类型">
@@ -162,8 +167,10 @@ details .row{margin-top:10px}
         <div class="row">
           <label>1 欧元 = CVE<input id="p_rate" type="number" step="0.001"></label>
           <label>CVE 缓冲 %<input id="p_buf" type="number" step="0.5"></label>
+          <label>1 欧元 = 人民币<input id="p_cny" type="number" step="0.001"></label>
           <label>官网价折扣系数<input id="p_pubk" type="number" step="0.01"></label>
         </div>
+        <p class="note" id="cnyNote" style="margin:6px 0"></p>
         <div><button type="button" class="btn" id="resetP">恢复手册默认值</button></div>
         <p class="note"><b>团队服务费</b>按单另议（默认 0）；<b>岛内票</b>参考「毛利 8% + 服务费 500 CVE」。欧元和 CVE 报价都<b>向上</b>取整（欧元到个位、CVE 到百位）。</p>
       </details>
@@ -198,8 +205,8 @@ details .row{margin-top:10px}
 // ── 粘贴识别：BlueBerry 报价、GDS 行程行、运价表、Amadeus 报价页、随手写的文字。只在本机处理，不上传
 const MON={JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12};
 const DOM=["RAI","SID","VXE","BVC","SFL","MMO","SNE"];
-const AP={RAI:["普拉亚","praia"],SID:["萨尔","sal"],VXE:["圣文森特","明德卢","mindelo","são vicente","sao vicente"],BVC:["博阿维斯塔","boa vista","boavista"],SFL:["福戈","fogo"],MMO:["马尤","maio"],SNE:["圣尼古拉","são nicolau","sao nicolau"],
-LIS:["里斯本","lisbon","lisboa"],OPO:["波尔图","porto"],DSS:["达喀尔","dakar"],ABV:["阿布贾","abuja"],LOS:["拉各斯","lagos"],LFW:["洛美","lome","lomé"],REC:["累西腓","recife"],FOR:["福塔莱萨","fortaleza"],CAN:["广州","guangzhou"],PEK:["北京","beijing"],PKX:["大兴"],PVG:["上海","shanghai"],HGH:["杭州","hangzhou"],SZX:["深圳","shenzhen"],HKG:["香港","hong kong"],CTU:["成都"],TFU:["天府"],CMN:["卡萨布兰卡","casablanca"],CDG:["巴黎","paris"],MAD:["马德里","madrid"],AMS:["阿姆斯特丹","amsterdam"],LUX:["卢森堡","luxembourg"],BOS:["波士顿","boston"],PVD:["普罗维登斯","providence"],DOH:["多哈","doha"],DXB:["迪拜","dubai"],IST:["伊斯坦布尔","istanbul"],ADD:["亚的斯亚贝巴","addis ababa"],ACC:["阿克拉","accra"],ABJ:["阿比让","abidjan"],LAD:["罗安达","luanda"],BJL:["班珠尔","banjul"],OXB:["比绍","bissau"],LHR:["伦敦","london"],LGW:[],FRA:["法兰克福","frankfurt"],ORY:[],GRU:["圣保罗","são paulo","sao paulo"],DAR:["达累斯萨拉姆","dar es salaam"],NBO:["内罗毕","nairobi"],JNB:["约翰内斯堡","johannesburg"],BRU:["布鲁塞尔","brussels"],FCO:["罗马","rome"],MXP:["米兰","milan"],ZRH:["苏黎世","zurich"],LPA:[],NTE:[],BVA:[],MAN:[],BHX:[],MUC:[],DUS:[],BCN:["巴塞罗那","barcelona"],JFK:["纽约","new york"],EWR:[],KAN:[],PHC:[],NKC:[],CKY:[],FNA:[],ROB:[],BKO:[],OUA:[],COO:[],DLA:[],TMS:[],MPM:[]};
+const AP={RAI:["普拉亚","praia"],SID:["萨尔","撒尔","sal"],VXE:["圣文森特","明德卢","mindelo","são vicente","sao vicente"],BVC:["博阿维斯塔","boa vista","boavista"],SFL:["福戈","fogo"],MMO:["马尤","maio"],SNE:["圣尼古拉","são nicolau","sao nicolau"],
+LIS:["里斯本","lisbon","lisboa"],OPO:["波尔图","porto"],DSS:["达喀尔","dakar"],ABV:["阿布贾","abuja"],LOS:["拉各斯","lagos"],LFW:["洛美","lome","lomé"],REC:["累西腓","recife"],FOR:["福塔莱萨","fortaleza"],CAN:["广州","guangzhou"],PEK:["北京","beijing"],PKX:["大兴"],PVG:["上海","浦东","shanghai"],HGH:["杭州","萧山","hangzhou"],CAI:["开罗","cairo"],CKG:["重庆"],XIY:["西安"],XMN:["厦门"],FOC:["福州"],WNZ:["温州"],TAO:["青岛"],WUH:["武汉"],SZX:["深圳","shenzhen"],HKG:["香港","hong kong"],CTU:["成都"],TFU:["天府"],CMN:["卡萨布","casablanca"],CDG:["巴黎","paris"],MAD:["马德里","madrid"],AMS:["阿姆斯特丹","amsterdam"],LUX:["卢森堡","luxembourg"],BOS:["波士顿","boston"],PVD:["普罗维登斯","providence"],DOH:["多哈","doha"],DXB:["迪拜","dubai"],IST:["伊斯坦","istanbul"],ADD:["亚的斯亚贝巴","addis ababa"],ACC:["阿克拉","accra"],ABJ:["阿比让","abidjan"],LAD:["罗安达","luanda"],BJL:["班珠尔","banjul"],OXB:["比绍","bissau"],LHR:["伦敦","london"],LGW:[],FRA:["法兰克福","frankfurt"],ORY:[],GRU:["圣保罗","são paulo","sao paulo"],DAR:["达累斯萨拉姆","dar es salaam"],NBO:["内罗毕","nairobi"],JNB:["约翰内斯堡","johannesburg"],BRU:["布鲁塞尔","brussels"],FCO:["罗马","rome"],MXP:["米兰","milan"],ZRH:["苏黎世","zurich"],LPA:[],NTE:[],BVA:[],MAN:[],BHX:[],MUC:[],DUS:[],BCN:["巴塞罗那","barcelona"],JFK:["纽约","new york"],EWR:[],KAN:[],PHC:[],NKC:[],CKY:[],FNA:[],ROB:[],BKO:[],OUA:[],COO:[],DLA:[],TMS:[],MPM:[]};
 const AIR="TP|VR|DT|HC|KP|QR|ET|AT|S4|U2|EJU|EZY|HV|TO|BJ|TB|X3|OR|IB|AF|KL|LH|LX|BA|TK|EK|EY|CA|CZ|MU|JD|HU|MF|ZH|CX|LA|G3|AD|KQ|SA|W3|P4|FR|W6|UX|SN|NI|MS|WB|DL|UA|AA";
 const p2=n=>String(n).padStart(2,"0");
 const hm=t=>t.slice(0,2)+":"+t.slice(2);
@@ -285,9 +292,9 @@ function parseFare(src,now=new Date()){
   }
   if(/business|商务舱|公务舱|executiva/i.test(t))o.cls="Business";else if(/economy|经济舱|económica/i.test(t))o.cls="Economy";
   // 价格：先认 Total / PRIX / price 后面的，再认单独一个带币种的；罚金、税费行不算
-  const N="(\\d{1,3}(?:[ ,.]\\d{3})+(?:[.,]\\d{1,2})?(?!\\d)|\\d+(?:[.,]\\d{1,2})?(?!\\d))", C="(CVE|ECV|EUR|€|escudos?|欧元?|埃斯库多)";
-  const cur=c=>/^(EUR|€|欧)/i.test(c)?"EUR":"CVE";
-  const lines=t.split("\n").filter(l=>!/penalt|no-?show|罚|误机/i.test(l)).join("\n");
+  const N="(\\d{1,3}(?:[ ,.]\\d{3})+(?:[.,]\\d{1,2})?(?!\\d)|\\d+(?:[.,]\\d{1,2})?(?!\\d))", C="(CVE|ECV|EUR|€|escudos?|欧元?|埃斯库多|CNY|RMB|人民币|[¥￥]|(?<![美港日加澳])元)";
+  const cur=c=>/^(EUR|€|欧)/i.test(c)?"EUR":/^(CNY|RMB|人民币|[¥￥]|元)/i.test(c)?"CNY":"CVE";
+  const lines=t.split("\n").filter(l=>!/penalt|no-?show|罚|误机|[减省返]\s*\d+\s*元/i.test(l)).join("\n");
   const am=new RegExp("(?<![\\d:.,A-Za-z])"+N+" ?"+C+"(?! ?\\d)|"+C+"\\s?"+N,"gi"), all=[];
   while(m=am.exec(lines))all.push({i:m.index,v:toNum(m[1]||m[4]),c:cur(m[2]||m[3])});
   let pick=null;
@@ -296,11 +303,11 @@ function parseFare(src,now=new Date()){
     if(c.length){pick=c[c.length-1];const s=new Set(c.map(x=>x.c+x.v));if(s.size>1)warn.push("有 "+s.size+" 个不同的价格，用了最后一个，请核对");break;}
   }
   if(!pick&&all.length){pick=all[all.length-1];if(new Set(all.map(x=>x.c+x.v)).size>1)warn.push("有几个不同的价格，用了最后一个，请核对");}
-  if(!pick&&(m=lines.match(new RegExp("(?:prix|price|total|总价|票价|报价)[^\\d\\n]{0,12}"+N,"i")))&&!/USD|CNY|RMB|US\$|¥|人民币|美元/i.test(lines)){
+  if(!pick&&(m=lines.match(new RegExp("(?:prix|price|total|总价|票价|报价)[^\\d\\n]{0,12}"+N,"i")))&&!/USD|US\$|美元|港币|HKD/i.test(lines)){
     const v=toNum(m[1]);pick={v,c:v>=3000?"CVE":"EUR"};warn.push("价格没写币种，按"+(v>=3000?"埃斯库多":"欧元")+"算，请核对");
   }
   if(pick){o.net=pick.v;o.ccy=pick.c;}
-  else if(/USD|CNY|RMB|US\$|¥|人民币|美元/i.test(lines))warn.push("只认欧元和埃斯库多，美元、人民币请先换算");
+  else if(/USD|US\$|美元|港币|HKD/i.test(lines))warn.push("只认欧元、埃斯库多和人民币，其他币种请先换算");
   // 行李
   const bag=[];
   if(m=t.match(/(\d) ?(?:x|×)? ?checked bag\w*(?: ?\(? ?(\d{2}) ?kg)?/i))bag.push("托运 "+m[1]+(m[2]?"×"+m[2]+"kg":"件"));
@@ -327,7 +334,7 @@ function tr2(s,l){
   return /[\u4e00-\u9fa5]/.test(s)?"":s;
 }
 
-const DEF={fit:12,group:8,trade:5,feeOw:25,feeRt:40,feeRush:40,feeGroup:0,feeDom:500,domM:8,groupMin:10,rate:110.265,buf:2,pubk:0.95};
+const DEF={fit:12,group:8,trade:5,feeOw:25,feeRt:40,feeRush:40,feeGroup:0,feeDom:500,domM:8,groupMin:10,rate:110.265,buf:2,pubk:0.95,cny:7.17};
 const PK=Object.keys(DEF);
 const $=id=>document.getElementById(id);
 let P={...DEF}, ctype="fit", lang="zh";
@@ -335,6 +342,19 @@ try{const s=JSON.parse(localStorage.getItem("vcq-params")||"null");if(s)P={...DE
 function fillParams(){PK.forEach(k=>$("p_"+k).value=P[k]);}
 function saveParams(){try{localStorage.setItem("vcq-params",JSON.stringify(P));}catch(e){}}
 fillParams();
+/* 人民币汇率：打开页面时取当天中间价；手动改过就用手动的，点恢复默认又回到自动 */
+let cnyNote="人民币汇率没取到，用的是备用值，发之前核对";
+function showCny(){$("cnyNote").textContent=cnyNote;}
+async function loadCny(){
+  let man=false;try{man=!!localStorage.getItem("vcq-cny-manual");}catch(e){}
+  if(man){cnyNote="人民币汇率用的是手动填的";showCny();return;}
+  cnyNote="人民币汇率没取到，用的是备用值，发之前核对";
+  for(const u of ["https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.min.json","https://latest.currency-api.pages.dev/v1/currencies/eur.min.json"]){
+    try{const t=new AbortController(),k=setTimeout(()=>t.abort(),6000);const j=await(await fetch(u,{signal:t.signal})).json();clearTimeout(k);
+      const v=j.eur.cny;if(!(v>5&&v<11))continue;P.cny=Math.round(v*1000)/1000;$("p_cny").value=P.cny;cnyNote="人民币汇率是 "+j.date+" 的市场中间价，自动更新；和实际换汇会有差";break;}catch(e){}
+  }
+  showCny();if(R.cost>0)calc();
+}
 
 const EMPTY={client:"",tel:"",route:"",date:"",flight:"",cls:"",fb:"",bag:"",change:"",trip:"ow",zone:"intl",pax:1,ccy:"CVE",net:"",tax:"",iss:"",pub:"",final:""};
 const SAMPLES={
@@ -350,7 +370,7 @@ function setType(v){ctype=v;document.querySelectorAll("#ctype button").forEach(b
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 /* 图片识别：引擎和字库都在本站 ocr/ 目录，在浏览器里跑，图片不离开这台设备 */
 const OCR_TIP="截图也可以直接粘贴或拖进来，裁到只剩报价那段最准；图片不上传";
-let ocrWorker=null;
+let ocrWorker=null, ocrCore="";
 function getOcr(){
   if(!ocrWorker) ocrWorker=(async()=>{
     const base=new URL("ocr/",location.href).href;
@@ -359,6 +379,7 @@ function getOcr(){
     const own=base.replace(/\/$/,""), pre=async(dir,f)=>{const t=new AbortController(),h=setTimeout(()=>t.abort(),20000);
       try{const r=await fetch(dir+"/"+f,{signal:t.signal});if(!r.ok)throw 0;await r.arrayBuffer();return dir;}catch(e){return own;}finally{clearTimeout(h);}};
     const [langPath,corePath]=await Promise.all([pre("https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int","eng.traineddata.gz"),pre("https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1","tesseract-core-simd-lstm.wasm.js")]);
+    ocrCore=corePath;
     const w=await Tesseract.createWorker("eng",1,{workerPath:base+"worker.min.js",corePath,langPath,workerBlobURL:false,
       logger:m=>{if(m.status==="recognizing text")return;$("ocrMsg").textContent="正在加载识别工具，第一次要多等一会…";}});
     await w.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"});
@@ -400,17 +421,25 @@ function fixOcr(t){
 }
 async function readImages(files){
   if(!files.length)return;
+  const oldNet=num("net")>0&&!list.length;
   clearShots();const job=ocrJob, say=s=>{if(job===ocrJob)$("ocrMsg").textContent=s;};
   files.forEach(f=>{const i=new Image();i.src=URL.createObjectURL(f);i.alt="报价截图，点一下放大";$("shots").append(i);});
-  $("paste").value="";readPaste();calc();
   let w;try{say("正在加载识别工具，第一次要多等一会…");w=await getOcr();}
   catch(e){say("识别工具没加载出来，刷新再试，或者直接贴文字");return;}
-  const out=[],warn=[];
+  const out=[],warn=[],fl=[];
   for(let n=0;n<files.length;n++){
     if(job!==ocrJob)return;
     say("正在认图"+(files.length>1?` ${n+1}/${files.length}`:"")+"…");
     try{
-      const r=[];for(const c of await prepImage(files[n])){const f=fixOcr((await w.recognize(c)).data.text);r.push({...f,o:parseFare(f.t).o});c.width=c.height=0;}
+      const r=[];let isList=false;
+      for(const c of await prepImage(files[n])){
+        if(isList)break;
+        const f=fixOcr((await w.recognize(c)).data.text);r.push({...f,o:parseFare(f.t).o});c.width=c.height=0;
+        if(r.length===1&&!/\bH[KX]\d\b/.test(f.t)&&f.t.split("\n").some(l=>(l.match(/\d?\d:[0-5]\d(?!\s*[AP]M)/g)||[]).length>=2)&&!(r[0].o.net&&/CVE|EUR/.test(r[0].o.ccy))){
+          say("像是航班列表，正在认航班和价格…");const L=await readList(files[n]);if(job!==ocrJob)return;if(L.length){fl.push(...L);isList=true;}
+        }
+      }
+      if(isList)continue;
       const size=x=>Object.keys(x.o).length+(x.o.flight||"").length/100-x.warn.length/10;
       const [a,b]=size(r[1])>size(r[0])?[r[1],r[0]]:r;
       let t=a.t.replace(/[ \t]+$/gm,"").replace(/\n{3,}/g,"\n\n").trim();
@@ -420,19 +449,135 @@ async function readImages(files){
     }catch(e){warn.push(`第 ${n+1} 张图打不开，截个图再试`);}
   }
   if(job!==ocrJob)return;
+  if(fl.length&&!out.length){
+    ocrWarn=[...new Set(warn)];list=fl;asPub=oldNet;
+    if(!asPub&&$("paste").value){$("paste").value="";}
+    // 默认选最便宜、又不限身份人数的
+    const ok=fl.map((q,i)=>[q.v,i,q.tag.some(t=>/留学|人价|没认准/.test(t))]).sort((a,b)=>a[2]-b[2]||a[0]-b[0]);pickI=ok[0][1];
+    useList();say(`认完了，先选了最便宜的，价格一定对照图片${asPub?"；原来有成本，所以只当比价":""}`);return;
+  }
   ocrWarn=[...new Set(warn)];$("paste").value=out.join("\n\n");readPaste();calc();
   say($("net").value?"认完了，成本一定对照图片看一眼，认错的直接改":"认完了，没找到价格，对照图片手填成本");
 }
+/* 携程、飞猪的航班列表：一张图好几个航班，列出来让人点选 */
+let list=[], pickI=0, asPub=false, zhWorker=null;
+const CARR=[["TP",/葡萄牙航/],["JD",/首都航/],["LX",/瑞.{0,2}国际航/],["MU",/东方航/],["AT",/摩洛哥/],["MS",/埃及/],["HX",/香港航/],["TK",/土耳其/],["CX",/国泰/],["QR",/卡塔尔/],["ET",/埃塞/],["CZ",/南方航/],["CA",/中国国际航|国航/],["LH",/汉莎/],["AF",/法国航/],["KL",/荷兰/],["EK",/阿联酋/],["EY",/阿提哈德/],["IB",/伊比利亚|西班牙/],["HU",/海南航/],["3U",/四川航/],["MF",/厦门航/],["HO",/吉祥/],["VR",/佛得角航/]];
+function getZh(){
+  if(!zhWorker) zhWorker=(async()=>{
+    await getOcr();const base=new URL("ocr/",location.href).href, own=base.replace(/\/$/,"");
+    const cdn="https://cdn.jsdelivr.net/npm/@tesseract.js-data/chi_sim@1.0.0/4.0.0_best_int";
+    let lp=own;try{const t=new AbortController(),k=setTimeout(()=>t.abort(),20000);const q=await fetch(cdn+"/chi_sim.traineddata.gz",{signal:t.signal});if(q.ok){await q.arrayBuffer();lp=cdn;}clearTimeout(k);}catch(e){}
+    const w=await Tesseract.createWorker("chi_sim",1,{workerPath:base+"worker.min.js",corePath:ocrCore,langPath:lp,workerBlobURL:false});
+    await w.setParameters({tessedit_pageseg_mode:"11",preserve_interword_spaces:"1"});return w;
+  })().catch(e=>{zhWorker=null;throw e;});
+  return zhWorker;
+}
+async function readList(file,now=new Date()){
+  const im=await createImageBitmap(file), k=1200/im.width, W=1200, H=Math.round(im.height*k);   // 统一成 1200 宽，下面的距离都按这个宽度算
+  if(H<200||H>14000)return [];
+  const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});x.imageSmoothingQuality="high";x.drawImage(im,0,0,W,H);
+  const src=x.getImageData(0,0,W,H), g=new ImageData(new Uint8ClampedArray(src.data),W,H);
+  for(let i=0;i<g.data.length;i+=4)g.data[i]=g.data[i+1]=g.data[i+2]=.3*g.data[i]+.59*g.data[i+1]+.11*g.data[i+2];
+  const gc=document.createElement("canvas");gc.width=W;gc.height=H;gc.getContext("2d").putImageData(g,0,0);
+  const zh=await getZh(), en=await getOcr();
+  const words=(await zh.recognize(gc)).data.words.map(w=>({t:w.text,x0:w.bbox.x0,x1:w.bbox.x1,y0:w.bbox.y0,y1:w.bbox.y1}));
+  // 时刻偶尔被切成 0 和 1:05，先接回去
+  words.forEach((w,i)=>{const n=words[i+1];if(/^[012]$/.test(w.t)&&n&&/^\d:\d\d$/.test(n.t)&&n.x0-w.x1<25&&Math.abs(n.y0-w.y0)<20){n.t=w.t+n.t;n.x0=w.x0;w.t="";}});
+  const inb=(x0,x1,y0,y1)=>words.filter(w=>{const cx=(w.x0+w.x1)/2,cy=(w.y0+w.y1)/2;return cx>=x0&&cx<x1&&cy>=y0&&cy<y1;});
+  const text=a=>a.map(w=>w.t).join("");
+  const tm=words.filter(w=>/^\D?([01]?\d|2[0-3]):[0-5]\d$/.test(w.t)&&w.y1-w.y0>=36).map(w=>({...w,t:w.t.replace(/^[^\d]/,"").padStart(5,"0"),y:w.y1-24}));
+  const rows=[];
+  tm.filter(a=>a.x0<W*.35).forEach(a=>{const b=tm.find(b=>b.x0>a.x1+100&&Math.abs(b.y-a.y)<50);if(b)rows.push({a,b,y:a.y});});
+  rows.sort((p,q)=>p.y-q.y);
+  if(!rows.length)return [];
+  // 从图上裁一块，只留彩色的字（灰色划线价就没了），再认数字
+  const digits=async(x0,y0,x1,y1,chars,zs=[2,3])=>{
+    x0=Math.max(0,Math.round(x0));y0=Math.max(0,Math.round(y0));x1=Math.min(W,Math.round(x1));y1=Math.min(H,Math.round(y1));
+    const res=[];
+    for(const z of zs){
+      const m=new ImageData(x1-x0,y1-y0);
+      for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){const p=(j*W+i)*4,q=((j-y0)*(x1-x0)+i-x0)*4,d=src.data,s=Math.max(d[p],d[p+1],d[p+2])-Math.min(d[p],d[p+1],d[p+2]);m.data[q]=m.data[q+1]=m.data[q+2]=255-Math.min(255,Math.max(0,s-30)*2.2);m.data[q+3]=255;}
+      const s=document.createElement("canvas");s.width=x1-x0;s.height=y1-y0;s.getContext("2d").putImageData(m,0,0);
+      const o=document.createElement("canvas");o.width=s.width*z+40;o.height=s.height*z+40;const ox=o.getContext("2d");ox.fillStyle="#fff";ox.fillRect(0,0,o.width,o.height);ox.imageSmoothingQuality="high";ox.drawImage(s,20,20,s.width*z,s.height*z);
+      await en.setParameters({tessedit_pageseg_mode:"6",tessedit_char_whitelist:chars});
+      const sy=(await en.recognize(o)).data.symbols.map(q=>({t:q.text,h:(q.bbox.y1-q.bbox.y0)/z,x0:q.bbox.x0/z,x1:q.bbox.x1/z,y:(q.bbox.y0+q.bbox.y1)/2/z}));
+      res.push(sy);
+    }
+    return res;
+  };
+  // 价格：取最高的那排数字，￥ 和小箭头比数字矮，自然被排除
+  const priceOf=sy=>{const n=sy.filter(q=>/\d/.test(q.t)&&q.h>=26&&q.h<=75);if(!n.length)return 0;const hs=n.map(q=>q.h).sort((a,b)=>b-a),top=hs[Math.min(1,hs.length-1)];
+    const b=n.filter(q=>q.h>=top*.85),y=b.map(q=>q.y).sort((a,b)=>a-b)[b.length>>1];const s=b.filter(q=>Math.abs(q.y-y)<12).sort((a,b)=>a.x0-b.x0).map(q=>q.t).join("");return /^\d{3,5}$/.test(s)?+s:0;};
+  const head=text(inb(0,W,0,Math.min(rows[0].y-70,320)));let rt=namesIn(head);
+  if(rt.length<2){const p=namesIn(text(inb(0,W*.4,rows[0].y+25,rows[0].y+130))),q=namesIn(text(inb(rows[0].b.x0-40,W*.75,rows[0].y+25,rows[0].y+130)));rt=p[0]&&q[0]?[p[0],q[0]]:[];}
+  // 日期：只有一个就用它；日期栏有好几个就挑底色跟别人不一样的那个
+  const ds=inb(0,W,0,rows[0].y-90).map(w=>({w,m:w.t.match(/^(\d\d)-(\d\d)$/)})).filter(d=>d.m);let dt="";
+  const mk=m=>mkDate(m[2],m[1],"",now);
+  if(ds.length===1)dt=mk(ds[0].m);
+  else if(ds.length>2){
+    const col=ds.map(({w})=>{const p=(Math.round((w.y0+w.y1)/2)*W+Math.max(0,w.x0-14))*4;return [0,1,2].map(i=>src.data[p+i]);});
+    const far=col.map((a,i)=>{const v=col.filter((_,j)=>j!==i).map(b=>Math.hypot(...a.map((q,n)=>q-b[n]))).sort((a,b)=>a-b);return v[v.length>>1];});
+    const o=far.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);if(o[0][0]>30&&o[0][0]>2*o[1][0])dt=mk(ds[o[0][1]].m);
+  }
+  const out=[];await en.setParameters({tessedit_pageseg_mode:"6"});
+  try{
+    for(let i=0;i<rows.length;i++){
+      const {a,b,y}=rows[i], end=i+1<rows.length?rows[i+1].y-75:Math.min(H,y+230);
+      const box=[b.x1+20,y-50,W,y+50,"0123456789"], ps=(await digits(...box)).map(priceOf);
+      if(ps[0]!==ps[1])ps.push(...(await digits(...box,[4,2.5])).map(priceOf));   // 两遍不一样就再认两遍，至少两遍相同才算准
+      const cnt={};ps.filter(Boolean).forEach(q=>cnt[q]=(cnt[q]||0)+1);const best=Object.entries(cnt).sort((p,q)=>q[1]-p[1]);if(!best.length)continue;
+      const v=+best[0][0], sure=best[0][1]>1&&(best.length===1||best[0][1]>best[1][1]);
+      const card=text(inb(0,W,y-75,end)), mid=inb(a.x1-10,b.x0+10,y-75,y+165), stops=mid.filter(w=>/^[0-9a-zA-Z]{0,3}h(\d{1,2}m)?$/.test(w.t)&&w.y0>y-15).length;
+      const via=namesIn(mid.sort((p,q)=>Math.abs(p.y0-q.y0)<20?p.x0-q.x0:p.y0-q.y0).map(w=>w.t).join("")).filter(q=>!rt.includes(q));
+      const cars=CARR.map(([k,re])=>[k,card.search(re)]).filter(q=>q[1]>=0).sort((p,q)=>p[1]-q[1]).map(q=>q[0]);
+      // 到达日：飞猪写日期，携程写 +2天
+      let plus=-1;const ad=inb(b.x0-30,b.x1+80,y-95,y-25).map(w=>w.t.match(/(\d\d)-(\d\d)/)).find(Boolean);
+      if(ad&&dt)plus=Math.round((new Date(mk(ad)+"T12:00")-new Date(dt+"T12:00"))/864e5);
+      if(plus<0||plus>4){const s=(await digits(b.x0-15,y-100,b.x0+48,y-30,"+0123"))[0].filter(q=>q.h>=14).map(q=>q.t).join("");const q=s.match(/\+([1-3])/);plus=q?+q[1]:-1;}
+      const tag=[];if(/留学/.test(card))tag.push("留学生专享价");const gp=card.match(/(\d)-(\d)人价/);if(gp)tag.push(gp[0]);if(/需.{0,2}签证/.test(card))tag.push("过境要签证");if(/组合特价/.test(card))tag.push("组合票");
+      if(!sure)tag.push("价格没认准，对照图片");
+      const viaOk=via.length&&via.length===stops;
+      out.push({v,sure,tag,plus,via,o:{route:rt.length>1?rt.slice(0,2).join("–"):"",date:dt,flight:(cars.length?cars.join("/")+" ":"")+a.t+"→"+b.t+(plus>0?"+"+plus:"")+(viaOk?"，经 "+via.join("/"):""),zone:rt.length>1?zoneOf(rt.slice(0,2).join("-")):""}});
+    }
+  }finally{await en.setParameters({tessedit_pageseg_mode:"6",tessedit_char_whitelist:""});}
+  return out;
+}
+function drawList(){
+  if(!list.length){$("opts").innerHTML="";return;}
+  $("opts").innerHTML=`<p class="note" style="margin:8px 0 0">认出 ${list.length} 个航班，点一下换：</p><div class="seg" style="margin-top:6px"><button type="button" class="btn" data-as="net" aria-pressed="${!asPub}">当成本</button><button type="button" class="btn" data-as="pub" aria-pressed="${asPub}">只拿来比价（填官网价）</button></div>`
+    +list.map((q,i)=>`<button type="button" class="opt" data-i="${i}" aria-pressed="${i===pickI}"><b>${fmtY(q.v)}</b>${esc(q.o.flight)}${q.tag.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</button>`).join("");
+}
+function useList(){
+  const q=list[pickI], warn=[];
+  if(!q.sure)warn.push("这个价格几遍认得不一样，一定对照图片");
+  if(q.tag.some(t=>/留学/.test(t)))warn.push("这是留学生专享价，客户不是留学生就换一个");
+  const gp=q.tag.find(t=>/人价/.test(t));if(gp)warn.push(`这是 ${gp}，一个人买不到这个价`);
+  if(q.tag.includes("过境要签证"))warn.push("这个航班过境要签证，先告诉客户");
+  if(q.tag.includes("组合票"))warn.push("组合票是几张票拼的，行李和误机责任先问清");
+  if(q.plus<0)warn.push("没认出是第几天到，对照图片");
+  if(!q.o.date)warn.push("没认出日期，在「更多」里手填");
+  if(asPub){
+    const k=$("ccy").value;$("pub").value=k==="CNY"?q.v:k==="EUR"?Math.round(q.v/P.cny*100)/100:Math.round(q.v/P.cny*P.rate);
+    auto.add("pub");$("found").innerHTML=`<p class="note" style="margin:6px 0 0">官网价填了 ${esc($("pub").value)}（${fmtY(q.v)} 按汇率换的），成本没动。确认两边是同一天、同一航线。</p>`+warn.map(w=>`<p class="warn" style="margin:6px 0 0">${esc(w)}</p>`).join("");
+  }else{
+    const o={...q.o,net:q.v,ccy:"CNY"};Object.keys(o).forEach(k=>{if(!o[k])delete o[k];});fillAuto(o,warn);
+  }
+  drawList();calc();
+}
 let ocrWarn=[], ocrJob=0;
-function clearShots(){ocrJob++;ocrWarn=[];$("shots").querySelectorAll("img").forEach(i=>URL.revokeObjectURL(i.src));$("shots").innerHTML="";$("ocrMsg").textContent=OCR_TIP;}
+function clearShots(){ocrJob++;ocrWarn=[];$("shots").querySelectorAll("img").forEach(i=>URL.revokeObjectURL(i.src));$("shots").innerHTML="";$("ocrMsg").textContent=OCR_TIP;list=[];drawList();}
 function readPaste(){
   const src=$("paste").value, {o,warn}=src.trim()?parseFare(src):{o:{},warn:[]};
+  if(src.trim()){list=[];drawList();}
+  fillAuto(o,warn,!src.trim());
+}
+function fillAuto(o,warn,empty){
   auto.forEach(k=>{if(!(k in o))$(k).value=EMPTY[k];});
   auto=new Set(Object.keys(o));
   Object.entries(o).forEach(([k,v])=>$(k).value=v);
-  if(!src.trim()){$("found").innerHTML="";return;}
+  if(empty){$("found").innerHTML="";return;}
   const L={net:"成本",route:"航线",trip:"行程",zone:"类型",date:"日期",flight:"航班",cls:"舱位",fb:"运价代码",bag:"行李",change:"改退"};
-  const val={net:v=>v.toLocaleString("en-US")+" "+(o.ccy==="EUR"?"欧元":"CVE"),trip:()=>"往返",zone:v=>v==="dom"?"岛内":"国际"};
+  const val={net:v=>v.toLocaleString("en-US")+" "+(o.ccy==="EUR"?"欧元":o.ccy==="CNY"?"人民币":"CVE"),trip:()=>"往返",zone:v=>v==="dom"?"岛内":"国际"};
   const chips=Object.keys(L).filter(k=>k in o).map(k=>`<span class="chip"><i>${L[k]}</i>${esc(val[k]?val[k](o[k]):o[k])}</span>`).join("");
   const miss=[["net","成本"],["route","航线"],["date","日期"]].filter(x=>!(x[0] in o)&&!$(x[0]).value).map(x=>x[1]);
   if(o.net&&!$("route").value)warn.push("没认出航线，国际还是岛内要自己选，两种算法差不少");
@@ -445,6 +590,8 @@ const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:0;};
 const fmtE=v=>"€"+v.toLocaleString("en-US",{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
 const fmtC=v=>Math.round(v).toLocaleString("en-US")+" CVE";
 const fmtCpt=v=>Math.round(v).toLocaleString("de-DE")+" CVE";
+const fmtY=v=>"¥"+v.toLocaleString("en-US",{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
+const ceil10=v=>Math.ceil(v/10-1e-9)*10;
 const ceil100=v=>Math.ceil(v/100-1e-9)*100;
 const fmtDate=(d,l)=>{if(!d)return "";const t=new Date(d+"T12:00:00");
   return l==="zh"?`${t.getMonth()+1}月${t.getDate()}日`:t.toLocaleDateString(l==="pt"?"pt-PT":"en-GB",{day:"numeric",month:"short"});};
@@ -452,11 +599,11 @@ const fmtDate=(d,l)=>{if(!d)return "";const t=new Date(d+"T12:00:00");
 let R={};
 function calc(){
   const ccy=$("ccy").value, rate=P.rate, pax=Math.max(1,Math.round(num("pax")));
-  const isE=ccy==="EUR", toCcy=e=>isE?e:e*rate;           // 欧元参数换成成本币种
+  const isE=ccy==="EUR", isY=ccy==="CNY", per1=isE?1:isY?P.cny:rate, toCcy=e=>e*per1;           // 欧元参数换成成本币种
   const dom=$("zone").value==="dom";
   const m=(dom&&(ctype==="fit"||ctype==="rush")?P.domM:{fit:P.fit,group:P.group,trade:P.trade,rush:P.fit}[ctype])/100;
   let fee, feeName;
-  if(dom){fee=isE?P.feeDom/rate:P.feeDom;feeName="岛内服务费";}
+  if(dom){fee=P.feeDom/rate*per1;feeName="岛内服务费";}
   else if(ctype==="fit"){fee=toCcy($("trip").value==="rt"?P.feeRt:P.feeOw);feeName="服务费（"+($("trip").value==="rt"?"往返":"单程")+"）";}
   else if(ctype==="rush"){fee=toCcy(P.feeRush);feeName="加急服务费";}
   else if(ctype==="group"){fee=toCcy(P.feeGroup);feeName="团队服务费";}
@@ -466,25 +613,26 @@ function calc(){
   const byMargin=cost*(1+m), byPub=pub*P.pubk;
   const base=Math.max(byMargin,byPub);
   const raw=base+fee;
-  let sugg=isE?Math.ceil(raw-1e-9):ceil100(raw);
+  let sugg=isE?Math.ceil(raw-1e-9):isY?ceil10(raw):ceil100(raw);
   const fin=num("final")>0?num("final"):sugg;
-  const eur=isE?fin:fin/rate;
-  const cve=isE?ceil100(fin*rate*(1+P.buf/100)):fin;
+  const eur=fin/per1;
+  const cve=isE||isY?ceil100(eur*rate*(1+P.buf/100)):fin;
+  const cny=isY?fin:ceil10(eur*P.cny);
   const profit=fin-cost, mAct=cost>0?(fin-fee)/cost-1:0;
   const below=cost>0 && fin-fee < byMargin-0.005;
   const overPub=pub>0 && fin>pub;
-  R={ccy,isE,pax,m,fee,feeName,cost,pub,byMargin,byPub,base,sugg,fin,eur,cve,profit,mAct,below,overPub,dom};
+  R={ccy,isE,isY,cny,pax,m,fee,feeName,cost,pub,byMargin,byPub,base,sugg,fin,eur,cve,profit,mAct,below,overPub,dom};
 
-  const f=v=>isE?fmtE(Math.round(v*100)/100):fmtC(v);
-  $("qMain").textContent=cost>0?(isE?fmtE(fin):fmtC(fin)):"—";
-  $("qAlt").textContent=cost>0?(isE?"≈ "+fmtC(cve):"≈ "+fmtE(Math.round(eur*100)/100)):"";
+  const f=v=>isE?fmtE(Math.round(v*100)/100):isY?fmtY(Math.round(v*100)/100):fmtC(v);
+  $("qMain").textContent=cost>0?f(fin):"—";
+  $("qAlt").textContent=cost>0?(isE?"≈ "+fmtC(cve):isY?"≈ "+fmtE(Math.ceil(eur-1e-9))+" ≈ "+fmtC(cve):"≈ "+fmtE(Math.round(eur*100)/100))+(isY?"":" ≈ "+fmtY(cny)):"";
   const st=[];
   if(cost>0){
     st.push(below?`<span class="pill bad">毛利率 ${(mAct*100).toFixed(1)}%，低于 ${(m*100).toFixed(0)}%，要侯磊批</span>`
                  :`<span class="pill ok">毛利率 ${(mAct*100).toFixed(1)}%，达标</span>`);
     if(overPub) st.push(`<span class="pill bad">比官网价高 ${((fin/pub-1)*100).toFixed(0)}%，客户一比价就看到</span>`);
     if(ctype==="group"&&pax<P.groupMin) st.push(`<span class="pill bad">不到 ${P.groupMin} 人，按手册不算团队</span>`);
-    if(isE?num("net")>3000:num("net")<1000) st.push(`<span class="pill bad">成本 ${f(num("net"))}，币种选对了吗</span>`);
+    if(isE?num("net")>3000:isY?num("net")<300||num("net")>40000:num("net")<1000) st.push(`<span class="pill bad">成本 ${f(num("net"))}，币种选对了吗</span>`);
     const hrs=$("date").value?(new Date($("date").value+"T00:00:00")-Date.now())/36e5:99;
     if(!dom&&ctype==="fit"&&hrs>-24&&hrs<=48) st.push(`<span class="pill bad">48 小时内出发，要不要选「加急」</span>`);
   }
@@ -495,25 +643,26 @@ function calc(){
     pub>0?[`按官网价算：${f(pub)} × ${P.pubk}`,f(byPub)]:null,
     ["取高",f(base)],
     [feeName,f(fee)],
-    ["建议价"+(isE?"（向上取整到欧元）":"（向上取整到百位）"),f(sugg)],
+    ["建议价"+(isE?"（向上取整到欧元）":isY?"（向上取整到十位）":"（向上取整到百位）"),f(sugg)],
     num("final")>0?["实际报价（手填）",f(fin)]:null,
     ["每人毛利（含服务费）",f(profit)],
   ].filter(Boolean);
   $("calc").innerHTML=(cost>0?rows:[]).map((r,i)=>`<tr class="${i===rows.length-1?"sum":""}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
-  $("totalLine").textContent=cost>0&&pax>1?`${pax} 人合计：${isE?fmtE(fin*pax)+" ≈ "+fmtC(cve*pax):fmtC(fin*pax)}`:"";
+  $("totalLine").textContent=cost>0&&pax>1?`${pax} 人合计：${isE||isY?f(fin*pax)+" ≈ "+fmtC(cve*pax):fmtC(fin*pax)}`:"";
   render();
 }
 
 const BAN=["净价","协议价","代理价","佣金","返点","加价","底价","net fare","contracted","agent fare","commission","rebate","markup","bottom price","tarifa líquida","tarifa contratada","comissão","majoração","margem"];
 function priceStr(l){
-  const {isE,fin,cve,eur}=R;
+  const {isE,isY,fin,cve,eur}=R;
+  if(isY) return `${fmtY(fin)} (≈ €${Math.ceil(eur-1e-9)} / ${l==="pt"?fmtCpt(cve):fmtC(cve)})`;
   if(isE) return l==="pt"?`€${fin} (${fmtCpt(cve)})`:`€${fin} (${fmtC(cve)})`;
   return l==="pt"?`${fmtCpt(fin)} (≈ €${eur.toFixed(0)})`:`${fmtC(fin)} (≈ €${eur.toFixed(0)})`;
 }
 function quoteText(l){
   if(!(R.cost>0)) return "填入成本后生成。";
   const v=id=>$(id).value.trim();
-  const route=v("route"), d=fmtDate(v("date"),l), fl=v("flight"), cls=v("cls"), bag=v("bag"), ch=v("change");
+  const route=v("route"), d=fmtDate(v("date"),l), fl=l==="zh"||l==="a"?v("flight"):v("flight").replace(/，?经 ?/g,", via "), cls=v("cls"), bag=v("bag"), ch=v("change");
   const rt=$("trip").value==="rt", loc=s=>l==="zh"?s:tr2(s,l), cb=[cls,loc(bag)].filter(Boolean).join(l==="zh"?"，":", ");
   const g=ctype==="group", tr=ctype==="trade", pax=R.pax, per=pax>1;
   const head=[route,rt?{zh:"往返",en:"round trip",pt:"ida e volta"}[l]:"",d,fl].filter(Boolean).join(" · ");
@@ -521,7 +670,7 @@ function quoteText(l){
     `${v("client")?v("client")+" 您好，":""}报价如下：`,
     head||g?`航线与日期：${head}${g?`（${pax} 人）`:""}`:"",
     cb?`舱位与行李：${cb}`:"",
-    `总价：${per?"每人 ":""}${priceStr("zh")}，含税含出票${per?`；${pax} 人合计 ${R.isE?fmtE(R.fin*pax):fmtC(R.fin*pax)}`:""}`,
+    `总价：${per?"每人 ":""}${priceStr("zh")}，含税含出票${per?`；${pax} 人合计 ${R.isY?fmtY(R.fin*pax):R.isE?fmtE(R.fin*pax):fmtC(R.fin*pax)}`:""}`,
     `有效期：报价当日有效`,
     `改退：${ch||"按航司规则"}`,
     g?`付款：确认时付 50% 定金，出票前付清；出票后不可退`:`付款：BAI 公司账户（欧元 / 美元 / 埃斯库多）或锦正国内公户（人民币）`,
@@ -531,7 +680,7 @@ function quoteText(l){
   if(l==="en") return [
     `Quotation${head?" — "+head:""}${g?` · ${pax} pax`:""}`,
     cb?`Class & baggage: ${cb}`:"",
-    `Total: ${per?"per pax ":""}${priceStr("en")}, taxes and issuing included${per?`; ${pax} pax total ${R.isE?fmtE(R.fin*pax):fmtC(R.fin*pax)}`:""}`,
+    `Total: ${per?"per pax ":""}${priceStr("en")}, taxes and issuing included${per?`; ${pax} pax total ${R.isY?fmtY(R.fin*pax):R.isE?fmtE(R.fin*pax):fmtC(R.fin*pax)}`:""}`,
     `Validity: valid today only`,
     `Changes & refund: ${loc(ch)||"per airline rules"}${g?"; non-refundable once ticketed":""}`,
     g?`Payment: 50% deposit on confirmation, balance before ticketing`:tr?`Payment: settlement per booking; licensed trade only`:`Payment: BAI company account (EUR / USD / CVE) or Jinzheng CNY company account`,
@@ -541,7 +690,7 @@ function quoteText(l){
   if(l==="pt") return [
     `Cotação${head?" — "+head:""}${g?` · ${pax} pax`:""}`,
     cb?`Classe e bagagem: ${cb}`:"",
-    `Total: ${per?"por pax ":""}${priceStr("pt")}, taxas e emissão incluídas${per?`; total ${pax} pax ${R.isE?"€"+R.fin*pax:fmtCpt(R.fin*pax)}`:""}`,
+    `Total: ${per?"por pax ":""}${priceStr("pt")}, taxas e emissão incluídas${per?`; total ${pax} pax ${R.isY?fmtY(R.fin*pax):R.isE?"€"+R.fin*pax:fmtCpt(R.fin*pax)}`:""}`,
     `Validade: válida no dia`,
     `Remarcação e reembolso: ${loc(ch)||"conforme regras da companhia"}${g?"; não reembolsável após emissão":""}`,
     g?`Pagamento: sinal de 50% na confirmação, liquidação antes da emissão`:tr?`Pagamento: liquidação por reserva; só agências licenciadas`:`Pagamento: conta BAI da empresa (EUR / USD / CVE) ou conta CNY Jinzheng`,
@@ -551,7 +700,7 @@ function quoteText(l){
   // 表 A 一行，Tab 分隔，可直接贴进表格
   const t=new Date(), pad=n=>String(n).padStart(2,"0");
   const day=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
-  const c=R.isE?"€":"CVE ";
+  const c=R.isE?"€":R.isY?"¥":"CVE ";
   return "日期\t客户\t航线\t航班/舱位\t运价代码\t净价\t税费\t成本\t报价\t毛利率\t核价人\n"+
     [day,v("client"),route,[fl,cls].filter(Boolean).join(" / "),v("fb"),c+num("net"),c+num("tax"),c+R.cost.toFixed(2).replace(/\.00$/,""),c+R.fin,(R.mAct*100).toFixed(1)+"%"+(R.below?"（需侯磊批）":""),""].join("\t")+
     "\n\n报价前自查 6 项：舱位字母、运价代码、行李件数、税费合计、改退规则、公开价比对。答不上来不报价。";
@@ -572,7 +721,7 @@ $("f").addEventListener("input",e=>{
   if(id==="paste"){if(!e.target.value.trim())clearShots();readPaste();}
   else auto.delete(id);
   if(id==="route"){const z=zoneOf(e.target.value);if(z)$("zone").value=z;}
-  if(id.startsWith("p_")){const k=e.target.id.slice(2),v=parseFloat(e.target.value);if(isFinite(v)){P[k]=v;saveParams();}}
+  if(id.startsWith("p_")){const k=e.target.id.slice(2),v=parseFloat(e.target.value);if(isFinite(v)&&v>0||v===0&&k!=="cny"&&k!=="rate"){P[k]=v;saveParams();if(k==="cny"){try{localStorage.setItem("vcq-cny-manual","1");}catch(e){}cnyNote="人民币汇率用的是手动填的";showCny();}}}
   calc();});
 $("pick").addEventListener("click",()=>$("img").click());
 $("img").addEventListener("change",e=>{const f=[...e.target.files];e.target.value="";readImages(f);});
@@ -580,15 +729,19 @@ document.addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])].
 document.addEventListener("dragover",e=>{if([...e.dataTransfer.types].includes("Files")){e.preventDefault();document.body.classList.add("drag");}});
 document.addEventListener("dragleave",e=>{if(!e.relatedTarget)document.body.classList.remove("drag");});
 document.addEventListener("drop",e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();document.body.classList.remove("drag");readImages([...e.dataTransfer.files].filter(x=>x.type.startsWith("image/")));});
+$("opts").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.as){const p=b.dataset.as==="pub";if(p===asPub)return;asPub=p;if(p){$("net").value="";auto.delete("net");}else{$("pub").value="";auto.delete("pub");$("paste").value="";}}
+  else pickI=+b.dataset.i;
+  useList();});
 $("shots").addEventListener("click",e=>{if(e.target.tagName==="IMG")e.target.classList.toggle("full");});
 $("f").addEventListener("submit",e=>e.preventDefault());
-$("resetP").addEventListener("click",()=>{P={...DEF};fillParams();saveParams();calc();});
+$("resetP").addEventListener("click",()=>{P={...DEF};try{localStorage.removeItem("vcq-cny-manual");}catch(e){}fillParams();saveParams();calc();loadCny();});
 $("copy").addEventListener("click",()=>{
   const t=$("out").textContent, b=$("copy");
   const done=()=>{b.textContent="已复制";setTimeout(()=>b.textContent="复制",1500);};
   const sel=()=>{const r=document.createRange();r.selectNodeContents($("out"));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="已选中，按 ⌘C";};
   try{navigator.clipboard.writeText(t).then(done,sel);}catch(e){sel();}
 });
-load("clear");
+load("clear");loadCny();
 </script>
 </body></html>
