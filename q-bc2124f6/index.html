@@ -66,6 +66,9 @@ textarea{min-height:104px;resize:vertical;line-height:1.45}
 .pbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
 label.main{color:var(--fg);font-weight:500}
 label.main input{font-size:18px;padding:8px 10px;border-color:var(--accent)}
+#shots img{display:block;max-width:100%;max-height:260px;margin-top:6px;border:1px solid var(--line,#ccc);border-radius:4px;cursor:zoom-in}
+#shots img.full{max-height:none;cursor:zoom-out}
+body.drag #paste{outline:2px dashed var(--accent)}
 details{border-top:1px solid var(--line);padding-top:10px}
 summary{cursor:pointer;font-size:13px;color:var(--accent)}
 details .row{margin-top:10px}
@@ -83,8 +86,11 @@ details .row{margin-top:10px}
   <div class="grid">
     <!-- 左：填单 -->
     <form class="panel" id="f" autocomplete="off">
-      <label class="main" for="paste">把 BlueBerry 或 Amadeus 的报价文字贴到这里，自动填好</label>
+      <label class="main" for="paste">把 BlueBerry 或 Amadeus 的报价文字或截图贴到这里，自动填好</label>
       <textarea id="paste" spellcheck="false" placeholder="例如：&#10;1 DT 503 27 DEC 7 RAIDSS HK1 1155 1420&#10;PRIX -- 52800 CVE&#10;BAG -- 1PC"></textarea>
+      <div class="pbar"><button type="button" class="btn" id="pick">选图片 / 拍照</button><span id="ocrMsg" aria-live="polite">截图也可以直接粘贴或拖进来，裁到只剩报价那段最准；图片不上传</span></div>
+      <input type="file" id="img" accept="image/*" multiple hidden>
+      <div id="shots"></div>
       <div id="found" aria-live="polite"></div>
       <div class="pbar">
         <button type="button" class="btn" data-sample="clear">清空</button>
@@ -338,10 +344,83 @@ const SAMPLES={
 const SID_TEXT="RAI-SID 24/12/2026\nPRIX -- 11,138 CVE\n\n1 Hand baggage (6 kg)\n1 Checked baggage (23 kg)\nChanges (no penalty)\nRefund (no penalty)\nNo-show (penalty 1650)";
 const FIELDS=Object.keys(EMPTY);
 let auto=new Set();                      // 由粘贴或例子填进去的格子；换一段文字时先清掉这些，手填的不动
-function load(k){FIELDS.forEach(f=>$(f).value=SAMPLES[k][f]);auto=new Set(k==="lis"?FIELDS:[]);setType("fit");
+function load(k){clearShots();FIELDS.forEach(f=>$(f).value=SAMPLES[k][f]);auto=new Set(k==="lis"?FIELDS:[]);setType("fit");
   $("paste").value=k==="sid"?SID_TEXT:"";$("found").innerHTML="";if(k==="sid")readPaste();calc();}
 function setType(v){ctype=v;document.querySelectorAll("#ctype button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* 图片识别：引擎和字库都在本站 ocr/ 目录，在浏览器里跑，图片不离开这台设备 */
+const OCR_TIP="截图也可以直接粘贴或拖进来，裁到只剩报价那段最准；图片不上传";
+let ocrWorker=null;
+function getOcr(){
+  if(!ocrWorker) ocrWorker=(async()=>{
+    const base=new URL("ocr/",location.href).href;
+    if(!window.Tesseract) await new Promise((ok,no)=>{const s=document.createElement("script");s.src=base+"tesseract.min.js";s.onload=ok;s.onerror=()=>{s.remove();no(new Error("load"));};document.head.append(s);});
+    const w=await Tesseract.createWorker("eng",1,{workerPath:base+"worker.min.js",corePath:base.replace(/\/$/,""),langPath:base.replace(/\/$/,""),workerBlobURL:false,
+      logger:m=>{if(m.status==="recognizing text")return;$("ocrMsg").textContent="正在加载识别工具，第一次要多等一会…";}});
+    await w.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"});
+    return w;
+  })().catch(e=>{ocrWorker=null;throw e;});
+  return ocrWorker;
+}
+/* 出两张底图：一张普通灰度，一张把彩色线框抹掉（价格常被红框圈住） */
+async function prepImage(file){
+  const im=await createImageBitmap(file), px=im.width*im.height;
+  const k=Math.min(im.width<700?3:im.width<1300?2:1,Math.sqrt(16e6/px));
+  const mk=()=>{const c=document.createElement("canvas");c.width=Math.floor(im.width*k);c.height=Math.floor(im.height*k);return c;};
+  const c=mk(),x=c.getContext("2d",{willReadFrequently:true});x.imageSmoothingQuality="high";x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+  const A=x.getImageData(0,0,c.width,c.height),a=A.data,B=new ImageData(new Uint8ClampedArray(a),c.width,c.height),b=B.data;
+  let s=0;for(let i=0;i<a.length;i+=40)s+=.3*a[i]+.59*a[i+1]+.11*a[i+2];
+  const dark=s/(a.length/40)<110;
+  for(let i=0;i<a.length;i+=4){const R=a[i],G=a[i+1],L=a[i+2],g=.3*R+.59*G+.11*L,e=dark?255-Math.min(R,G,L):Math.max(R,G,L);
+    a[i]=a[i+1]=a[i+2]=dark?255-g:g;b[i]=b[i+1]=b[i+2]=e;}
+  x.putImageData(A,0,0);const c2=mk();c2.getContext("2d").putImageData(B,0,0);return [c,c2];
+}
+function near(a,b){ // 差一个字以内（多、少、错各算一个）
+  if(a===b)return true;if(Math.abs(a.length-b.length)>1)return false;
+  let i=0;while(i<a.length&&a[i]===b[i])i++;
+  return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i);
+}
+function fixOcr(t){
+  const warn=[], known=s=>/^[A-Z]{6}$/.test(s)&&s.slice(0,3) in AP&&s.slice(3) in AP&&s.slice(0,3)!==s.slice(3);
+  const re=/([A-Z0-9]{2} ?\d{2,4} +(?:[A-Z] +)?\d{1,2} ?[A-Z]{3} +(?:\d\*? +)?)([A-Z0-9]{4,7})(?= *\*?[A-Z]{2}\d)/g;
+  const codes=[...t.matchAll(re)].map(m=>m[2]), good=codes.filter(known), keys=Object.keys(AP);
+  t=t.replace(re,(m,p,c)=>{
+    if(known(c))return m;
+    let hit=[...new Set(good.map(g=>g.slice(3)+g.slice(0,3)))].filter(g=>near(c,g));   // 先拿另一程反过来比
+    if(!hit.length)for(const a of keys)for(const b of keys)if(a!==b&&near(c,a+b))hit.push(a+b);
+    if(hit.length===1){warn.push(`航线图上认成 ${c}，按 ${hit[0].slice(0,3)}-${hit[0].slice(3)} 填的，请核对`);return p+hit[0];}
+    warn.push(`有一段航线没认清（${c}），请对照图片在上面的框里改`);return m;
+  });
+  if((t.match(/\bH[KX]\d\b/g)||[]).length>codes.length)warn.push("有一段行程没认清，请对照图片核对航线和日期");
+  return {t,warn};
+}
+async function readImages(files){
+  if(!files.length)return;
+  clearShots();const job=ocrJob, say=s=>{if(job===ocrJob)$("ocrMsg").textContent=s;};
+  files.forEach(f=>{const i=new Image();i.src=URL.createObjectURL(f);i.alt="报价截图，点一下放大";$("shots").append(i);});
+  $("paste").value="";readPaste();calc();
+  let w;try{say("正在加载识别工具，第一次要多等一会…");w=await getOcr();}
+  catch(e){say("识别工具没加载出来，刷新再试，或者直接贴文字");return;}
+  const out=[],warn=[];
+  for(let n=0;n<files.length;n++){
+    if(job!==ocrJob)return;
+    say("正在认图"+(files.length>1?` ${n+1}/${files.length}`:"")+"…");
+    try{
+      const r=[];for(const c of await prepImage(files[n])){const f=fixOcr((await w.recognize(c)).data.text);r.push({...f,o:parseFare(f.t).o});c.width=c.height=0;}
+      const size=x=>Object.keys(x.o).length+(x.o.flight||"").length/100-x.warn.length/10;
+      const [a,b]=size(r[1])>size(r[0])?[r[1],r[0]]:r;
+      let t=a.t.replace(/[ \t]+$/gm,"").replace(/\n{3,}/g,"\n\n").trim();
+      if(!a.o.net&&b.o.net)t+=`\nPRIX -- ${b.o.net} ${b.o.ccy}`;
+      else if(a.o.net&&b.o.net&&(a.o.net!==b.o.net||a.o.ccy!==b.o.ccy))warn.push(`价格认了两遍不一样（${a.o.net} ${a.o.ccy} 和 ${b.o.net} ${b.o.ccy}），一定对照图片`);
+      out.push(t);warn.push(...a.warn);
+    }catch(e){warn.push(`第 ${n+1} 张图打不开，截个图再试`);}
+  }
+  if(job!==ocrJob)return;
+  ocrWarn=[...new Set(warn)];$("paste").value=out.join("\n\n");readPaste();calc();
+  say($("net").value?"认完了，成本一定对照图片看一眼，认错的直接改":"认完了，没找到价格，对照图片手填成本");
+}
+let ocrWarn=[], ocrJob=0;
+function clearShots(){ocrJob++;ocrWarn=[];$("shots").querySelectorAll("img").forEach(i=>URL.revokeObjectURL(i.src));$("shots").innerHTML="";$("ocrMsg").textContent=OCR_TIP;}
 function readPaste(){
   const src=$("paste").value, {o,warn}=src.trim()?parseFare(src):{o:{},warn:[]};
   auto.forEach(k=>{if(!(k in o))$(k).value=EMPTY[k];});
@@ -352,9 +431,10 @@ function readPaste(){
   const val={net:v=>v.toLocaleString("en-US")+" "+(o.ccy==="EUR"?"欧元":"CVE"),trip:()=>"往返",zone:v=>v==="dom"?"岛内":"国际"};
   const chips=Object.keys(L).filter(k=>k in o).map(k=>`<span class="chip"><i>${L[k]}</i>${esc(val[k]?val[k](o[k]):o[k])}</span>`).join("");
   const miss=[["net","成本"],["route","航线"],["date","日期"]].filter(x=>!(x[0] in o)&&!$(x[0]).value).map(x=>x[1]);
+  if(o.net&&!$("route").value)warn.push("没认出航线，国际还是岛内要自己选，两种算法差不少");
   $("found").innerHTML=(chips?`<div class="chips">${chips}</div><p class="note" style="margin:6px 0 0">核对一眼再发。</p>`:"")
     +(miss.length?`<p class="note" style="margin:6px 0 0">没认出：${miss.join("、")}${miss.includes("成本")?"，成本要手填":"，不填也能算价"}</p>`:"")
-    +warn.map(w=>`<p class="warn" style="margin:6px 0 0">${esc(w)}</p>`).join("");
+    +[...ocrWarn,...warn].map(w=>`<p class="warn" style="margin:6px 0 0">${esc(w)}</p>`).join("");
 }
 
 const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:0;};
@@ -484,11 +564,19 @@ document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",
   lang=b.dataset.lang;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));render();}));
 $("f").addEventListener("input",e=>{
   const id=e.target.id;
-  if(id==="paste")readPaste();
+  if(id==="img")return;
+  if(id==="paste"){if(!e.target.value.trim())clearShots();readPaste();}
   else auto.delete(id);
   if(id==="route"){const z=zoneOf(e.target.value);if(z)$("zone").value=z;}
   if(id.startsWith("p_")){const k=e.target.id.slice(2),v=parseFloat(e.target.value);if(isFinite(v)){P[k]=v;saveParams();}}
   calc();});
+$("pick").addEventListener("click",()=>$("img").click());
+$("img").addEventListener("change",e=>{const f=[...e.target.files];e.target.value="";readImages(f);});
+document.addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])].filter(x=>x.type.startsWith("image/"));if(f.length&&!e.clipboardData.getData("text/plain")){e.preventDefault();readImages(f);}});
+document.addEventListener("dragover",e=>{if([...e.dataTransfer.types].includes("Files")){e.preventDefault();document.body.classList.add("drag");}});
+document.addEventListener("dragleave",e=>{if(!e.relatedTarget)document.body.classList.remove("drag");});
+document.addEventListener("drop",e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();document.body.classList.remove("drag");readImages([...e.dataTransfer.files].filter(x=>x.type.startsWith("image/")));});
+$("shots").addEventListener("click",e=>{if(e.target.tagName==="IMG")e.target.classList.toggle("full");});
 $("f").addEventListener("submit",e=>e.preventDefault());
 $("resetP").addEventListener("click",()=>{P={...DEF};fillParams();saveParams();calc();});
 $("copy").addEventListener("click",()=>{
