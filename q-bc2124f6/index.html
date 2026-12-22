@@ -59,6 +59,13 @@ table.calc tr.sum td{font-weight:600;border-bottom:none}
 pre.out{white-space:pre-wrap;word-break:break-word;font-family:var(--sans);font-size:13.5px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:12px;margin:0;min-height:120px}
 .copyline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .warn{font-size:12px;color:var(--bad)}
+textarea{min-height:104px;resize:vertical;line-height:1.45}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:3px 8px;border-radius:4px;background:var(--accent-soft);color:var(--fg)}
+.chip i{font-style:normal;color:var(--muted);margin-right:4px}
+.pbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+label.main{color:var(--fg);font-weight:500}
+label.main input{font-size:18px;padding:8px 10px;border-color:var(--accent)}
 details{border-top:1px solid var(--line);padding-top:10px}
 summary{cursor:pointer;font-size:13px;color:var(--accent)}
 details .row{margin-top:10px}
@@ -76,55 +83,57 @@ details .row{margin-top:10px}
   <div class="grid">
     <!-- 左：填单 -->
     <form class="panel" id="f" autocomplete="off">
-      <div class="samples">载入例子：
+      <label class="main" for="paste">把 BlueBerry 或 Amadeus 的报价文字贴到这里，自动填好</label>
+      <textarea id="paste" spellcheck="false" placeholder="例如：&#10;1 DT 503 27 DEC 7 RAIDSS HK1 1155 1420&#10;PRIX -- 52800 CVE&#10;BAG -- 1PC"></textarea>
+      <div id="found" aria-live="polite"></div>
+      <div class="pbar">
+        <button type="button" class="btn" data-sample="clear">清空</button>
+        <span>例子：</span>
         <button type="button" class="btn" data-sample="lis">手册例子 RAI→LIS</button>
         <button type="button" class="btn" data-sample="sid">12-24 普拉亚→萨尔</button>
-        <button type="button" class="btn" data-sample="clear">清空</button>
       </div>
 
-      <h2>客户与行程</h2>
+      <h2>算价只要这几项</h2>
       <div class="row">
-        <label>客户 Client<input id="client"></label>
-        <label>电话 / WhatsApp<input id="tel"></label>
+        <label class="main">成本（每人，含税总价）<input id="net" type="number" inputmode="decimal" step="0.01" min="0"></label>
+        <label>币种<select id="ccy"><option value="CVE">埃斯库多 CVE</option><option value="EUR">欧元 EUR</option></select></label>
+        <label>官网价（公开价，选填）<input id="pub" type="number" inputmode="decimal" step="0.01" min="0"></label>
       </div>
-      <div class="row">
-        <label>航线 Route<input id="route" placeholder="RAI–LIS"></label>
-        <label>出发日期<input id="date" type="date"></label>
-      </div>
-      <div class="row">
-        <label>航班与时刻<input id="flight" placeholder="TP1544 01:05→06:15"></label>
-        <label>舱位 / 运价代码<input id="cls" placeholder="Economy / ..."></label>
-      </div>
-      <div class="row">
-        <label>行李 Baggage<input id="bag" placeholder="1×23kg"></label>
-        <label>改退规则<input id="change" placeholder="按航司规则"></label>
-      </div>
-      <div class="row">
-        <label>行程<select id="trip"><option value="ow">单程</option><option value="rt">往返</option></select></label>
-        <label>航线类型<select id="zone"><option value="intl">国际</option><option value="dom">岛内</option></select></label>
-        <label>人数<input id="pax" type="number" min="1" step="1" value="1"></label>
-      </div>
-
-      <h2>客户类型</h2>
-      <div class="seg" id="ctype">
+      <div class="seg" id="ctype" role="group" aria-label="客户类型">
         <button type="button" data-v="fit" aria-pressed="true">散客</button>
         <button type="button" data-v="group" aria-pressed="false">团队</button>
         <button type="button" data-v="trade" aria-pressed="false">同业</button>
         <button type="button" data-v="rush" aria-pressed="false">加急（48 小时内）</button>
       </div>
+      <div class="row" style="grid-template-columns:1fr 1fr">
+        <label>航线（自动判断国际或岛内）<input id="route" placeholder="RAI-LIS 或 普拉亚-里斯本"></label>
+        <label>国际 / 岛内<select id="zone"><option value="intl">国际</option><option value="dom">岛内</option></select></label>
+        <label>行程<select id="trip"><option value="ow">单程</option><option value="rt">往返</option></select></label>
+        <label>人数<input id="pax" type="number" inputmode="numeric" min="1" step="1" value="1"></label>
+      </div>
 
-      <h2>成本（每人）</h2>
-      <div class="row">
-        <label>成本币种<select id="ccy"><option value="EUR">欧元 EUR</option><option value="CVE">埃斯库多 CVE</option></select></label>
-        <label>净价 / 出票方报价<input id="net" type="number" step="0.01" min="0"></label>
-        <label>税费（含 YQ）<input id="tax" type="number" step="0.01" min="0"></label>
-      </div>
-      <div class="row">
-        <label>出票成本（手续费、刷卡费）<input id="iss" type="number" step="0.01" min="0"></label>
-        <label>公开价（官网或比价，选填）<input id="pub" type="number" step="0.01" min="0"></label>
-        <label>实际报价（选填，改价用）<input id="final" type="number" step="1" min="0" placeholder="留空用建议价"></label>
-      </div>
-      <p class="note">走 BlueBerry 出票时，把 BlueBerry 给的含税总价填进「净价」，税费填 0，出票手续费（每张约 500 CVE）填进「出票成本」。</p>
+      <details id="moreBox">
+        <summary>更多（选填）：客户、日期、航班、行李、手续费、改价</summary>
+        <div class="row">
+          <label>客户 Client<input id="client"></label>
+          <label>电话 / WhatsApp<input id="tel"></label>
+          <label>出发日期<input id="date" type="date"></label>
+        </div>
+        <div class="row">
+          <label>航班与时刻<input id="flight" placeholder="TP1544 01:05→06:15"></label>
+          <label>舱位<input id="cls" placeholder="Economy"></label>
+          <label>运价代码（只进核价记录）<input id="fb" placeholder="V / VLOBSI04"></label>
+        </div>
+        <div class="row">
+          <label>行李 Baggage<input id="bag" placeholder="托运 1×23kg"></label>
+          <label>改退规则<input id="change" placeholder="按航司规则"></label>
+        </div>
+        <div class="row">
+          <label>税费（成本没含税时填）<input id="tax" type="number" inputmode="decimal" step="0.01" min="0"></label>
+          <label>手续费、刷卡费（没含时填）<input id="iss" type="number" inputmode="decimal" step="0.01" min="0"></label>
+          <label>实际报价（改价用）<input id="final" type="number" inputmode="decimal" step="1" min="0" placeholder="留空用建议价"></label>
+        </div>
+      </details>
 
       <details id="paramBox">
         <summary>定价参数（默认值来自手册，改了会记在这台设备上）</summary>
@@ -147,7 +156,7 @@ details .row{margin-top:10px}
         <div class="row">
           <label>1 欧元 = CVE<input id="p_rate" type="number" step="0.001"></label>
           <label>CVE 缓冲 %<input id="p_buf" type="number" step="0.5"></label>
-          <label>公开价折扣系数<input id="p_pubk" type="number" step="0.01"></label>
+          <label>官网价折扣系数<input id="p_pubk" type="number" step="0.01"></label>
         </div>
         <div><button type="button" class="btn" id="resetP">恢复手册默认值</button></div>
         <p class="note"><b>团队服务费</b>按单另议（默认 0）；<b>岛内票</b>参考「毛利 8% + 服务费 500 CVE」。欧元和 CVE 报价都<b>向上</b>取整（欧元到个位、CVE 到百位）。</p>
@@ -176,10 +185,142 @@ details .row{margin-top:10px}
     </section>
   </div>
 
-  <p class="note">规则摘自手册：报价 = max(成本 × (1 + 最低毛利率), 公开价 × 0.95) + 服务费；散客 12%、团队 8%、同业 5%；低于最低毛利率要侯磊本人批；报价当天有效，确认后 24 小时内出票，核价和出票隔了 30 分钟要重核。发给客户的文字里不能出现净价、佣金、加价这类词。</p>
+  <p class="note">规则摘自手册：报价 = max(成本 × (1 + 最低毛利率), 官网价 × 0.95) + 服务费；散客 12%、团队 8%、同业 5%；低于最低毛利率要侯磊本人批；报价当天有效，确认后 24 小时内出票，核价和出票隔了 30 分钟要重核。发给客户的文字里不能出现净价、佣金、加价这类词。</p>
 </div>
 
 <script>
+// ── 粘贴识别：BlueBerry 报价、GDS 行程行、运价表、Amadeus 报价页、随手写的文字。只在本机处理，不上传
+const MON={JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12};
+const DOM=["RAI","SID","VXE","BVC","SFL","MMO","SNE"];
+const AP={RAI:["普拉亚","praia"],SID:["萨尔","sal"],VXE:["圣文森特","明德卢","mindelo","são vicente","sao vicente"],BVC:["博阿维斯塔","boa vista","boavista"],SFL:["福戈","fogo"],MMO:["马尤","maio"],SNE:["圣尼古拉","são nicolau","sao nicolau"],
+LIS:["里斯本","lisbon","lisboa"],OPO:["波尔图","porto"],DSS:["达喀尔","dakar"],ABV:["阿布贾","abuja"],LOS:["拉各斯","lagos"],LFW:["洛美","lome","lomé"],REC:["累西腓","recife"],FOR:["福塔莱萨","fortaleza"],CAN:["广州","guangzhou"],PEK:["北京","beijing"],PKX:["大兴"],PVG:["上海","shanghai"],HGH:["杭州","hangzhou"],SZX:["深圳","shenzhen"],HKG:["香港","hong kong"],CTU:["成都"],TFU:["天府"],CMN:["卡萨布兰卡","casablanca"],CDG:["巴黎","paris"],MAD:["马德里","madrid"],AMS:["阿姆斯特丹","amsterdam"],LUX:["卢森堡","luxembourg"],BOS:["波士顿","boston"],PVD:["普罗维登斯","providence"],DOH:["多哈","doha"],DXB:["迪拜","dubai"],IST:["伊斯坦布尔","istanbul"],ADD:["亚的斯亚贝巴","addis ababa"],ACC:["阿克拉","accra"],ABJ:["阿比让","abidjan"],LAD:["罗安达","luanda"],BJL:["班珠尔","banjul"],OXB:["比绍","bissau"],LHR:["伦敦","london"],LGW:[],FRA:["法兰克福","frankfurt"],ORY:[],GRU:["圣保罗","são paulo","sao paulo"],DAR:["达累斯萨拉姆","dar es salaam"],NBO:["内罗毕","nairobi"],JNB:["约翰内斯堡","johannesburg"],BRU:["布鲁塞尔","brussels"],FCO:["罗马","rome"],MXP:["米兰","milan"],ZRH:["苏黎世","zurich"],LPA:[],NTE:[],BVA:[],MAN:[],BHX:[],MUC:[],DUS:[],BCN:["巴塞罗那","barcelona"],JFK:["纽约","new york"],EWR:[],KAN:[],PHC:[],NKC:[],CKY:[],FNA:[],ROB:[],BKO:[],OUA:[],COO:[],DLA:[],TMS:[],MPM:[]};
+const AIR="TP|VR|DT|HC|KP|QR|ET|AT|S4|U2|EJU|EZY|HV|TO|BJ|TB|X3|OR|IB|AF|KL|LH|LX|BA|TK|EK|EY|CA|CZ|MU|JD|HU|MF|ZH|CX|LA|G3|AD|KQ|SA|W3|P4|FR|W6|UX|SN|NI|MS|WB|DL|UA|AA";
+const p2=n=>String(n).padStart(2,"0");
+const hm=t=>t.slice(0,2)+":"+t.slice(2);
+function mkDate(d,m,y,now){
+  d=+d;m=+m;if(!(m>=1&&m<=12&&d>=1&&d<=31))return "";
+  if(y){y=+y;if(y<100)y+=2000;}
+  else{y=now.getFullYear();const t=new Date(y,m-1,d,23,59);if(t<now)y++;}   // 没写年份就取接下来最近的那天
+  const c=new Date(y,m-1,d);if(c.getMonth()!==m-1)return "";
+  return `${y}-${p2(m)}-${p2(d)}`;
+}
+function toNum(s){
+  s=s.trim();const m=s.match(/[.,](\d{1,2})$/);let dec="";
+  if(m){dec="."+m[1];s=s.slice(0,-m[0].length);}
+  return parseFloat(s.replace(/[ ,.\u00a0]/g,"")+dec);
+}
+function zoneOf(route){
+  const u=(route||"").toUpperCase(), low=(route||"").toLowerCase();
+  let c=(u.match(/[A-Z]{3}/g)||[]).filter(x=>AP[x]);
+  if(c.length<2) c=namesIn(low);
+  if(c.length<2) return "";
+  return c.every(x=>DOM.includes(x))?"dom":"intl";
+}
+function namesIn(low){
+  const hit=[];
+  for(const k in AP) for(const n of AP[k]){
+    const re=/^[a-z]/.test(n)?new RegExp("(^|[^a-zà-ú])"+n+"(?![a-zà-ú])"):new RegExp(n);
+    const m=re.exec(low);if(m)hit.push([m.index,k]);
+  }
+  return [...new Set(hit.sort((a,b)=>a[0]-b[0]).map(x=>x[1]))];
+}
+function parseFare(src,now=new Date()){
+  const o={},warn=[];
+  const t=src.replace(/\r/g,"").replace(/[\u00a0\t]/g," ").replace(/，/g,",");
+  const MO="(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)";
+  let m,segs=[];
+  // 1) 行程行：1 DT 503 27 DEC 7 RAIDSS HK1 1155 1420
+  const g=new RegExp("(?:^|\\n)\\s*\\d{1,2}[ .]+([A-Z0-9]{2}) ?(\\d{1,4})\\s+(?:([A-Z])\\s+)?(\\d{1,2}) ?"+MO+"(?:\\s+\\d)?\\s*\\*?\\s*([A-Z]{3}) ?([A-Z]{3})\\s+(?:[A-Z]{2}\\d+\\s+)?(\\d{4})\\s+(\\d{4})(\\+\\d)?","g");
+  while(m=g.exec(t)) segs.push({f:m[1]+m[2],bk:m[3],d:m[4],mo:m[5],a:m[6],b:m[7],dep:m[8],arr:m[9]+(m[10]||"")});
+  // 2) 运价表：CAN / XDOH QR 875 S S 03APR 0135 SLR6R1SI
+  if(!segs.length){
+    const h=new RegExp("(?:^|\\s)X? ?([A-Z]{3})\\s+([A-Z0-9]{2}) ?(\\d{1,4})\\s+([A-Z])\\s+[A-Z]\\s+(\\d{1,2})"+MO+"\\s+(\\d{4})(?:\\s+([A-Z][A-Z0-9]{2,}))?","g");
+    let prev="";
+    while(m=h.exec(t)){
+      if(!segs.length){const b=t.slice(0,m.index+1).trim().match(/(?:^|\s)([A-Z]{3})$/);prev=b?b[1]:"";}
+      segs.push({f:m[2]+m[3],bk:m[4],d:m[5],mo:m[6],a:prev,b:m[1],dep:m[7],arr:"",fb:m[8]});prev=m[1];
+    }
+  }
+  if(segs.length){
+    const pts=[];segs.forEach(s=>{if(s.a&&pts[pts.length-1]!==s.a)pts.push(s.a);pts.push(s.b);});
+    if(pts.length>1)o.route=pts.join("–");
+    if(pts.length>2&&pts[0]===pts[pts.length-1])o.trip="rt";
+    o.date=mkDate(segs[0].d,MON[segs[0].mo],"",now);
+    const multi=segs.length>1;
+    o.flight=segs.map(s=>s.f+(multi?" "+p2(s.d)+s.mo:"")+" "+hm(s.dep)+(s.arr?"→"+hm(s.arr.slice(0,4))+s.arr.slice(4):"")).join(" / ");
+    const bk=[...new Set(segs.map(s=>s.bk).filter(Boolean))].join("/"), fb=[...new Set(segs.map(s=>s.fb).filter(Boolean))].join("/");
+    if(bk||fb)o.fb=[bk,fb].filter(Boolean).join(" / ");
+    if(bk&&[...bk.replace(/\//g,"")].every(c=>"YBMHKLQSTVWNOXEGU".includes(c)))o.cls="Economy";
+  }else{
+    // 3) 其他文字：分别找航线、航班、日期、时刻
+    let codes=[];
+    const pr=/\b([A-Z]{3}) ?(?:\/|–|—|-|→|>|⇄) ?([A-Z]{3})\b(?: ?(?:\/|–|—|-|→|>) ?([A-Z]{3})\b)?/g;
+    while(m=pr.exec(t)) if(AP[m[1]]&&AP[m[2]]){codes=[m[1],m[2]];if(m[3]&&AP[m[3]])codes.push(m[3]);break;}
+    if(!codes.length){const q=t.match(/\(([A-Z]{3})\)/g);if(q)codes=q.map(x=>x.slice(1,4)).filter((x,i,a)=>AP[x]&&x!==a[i-1]);}
+    if(codes.length<2){const n=namesIn(t.toLowerCase());if(n.length>=2)codes=n.slice(0,2);}
+    if(codes.length<2){const q=(t.match(/\b[A-Z]{3}\b/g)||[]).filter(x=>AP[x]);const u=[...new Set(q)];if(u.length===2)codes=u;}
+    if(codes.length>=2){o.route=codes.join("–");if(codes.length>2&&codes[0]===codes[codes.length-1])o.trip="rt";}
+    const fl=[...new Set((t.match(new RegExp("\\b(?:"+AIR+") ?\\d{2,4}\\b","g"))||[]).map(x=>x.replace(" ","")))];
+    const tm=(t.match(/\b(?:[01]?\d|2[0-3]):[0-5]\d\b/g)||[]).map(x=>x.padStart(5,"0"));
+    if(fl.length===1&&tm.length===2)o.flight=`${fl[0]} ${tm[0]}→${tm[1]}`;
+    else if(fl.length)o.flight=fl.join(" / ");
+    const ds=[];
+    const put=(i,d)=>{if(d)ds.push([i,d]);};
+    let r=new RegExp("\\b(\\d{1,2})(?:st|nd|rd|th)? ?"+MO+"[a-z]*\\.? ?(20\\d{2}|\\d{2}(?!\\d|:))?","gi");
+    while(m=r.exec(t))put(m.index,mkDate(m[1],MON[m[2].toUpperCase()],m[3],now));
+    r=new RegExp("\\b"+MO+"[a-z]*\\.? (\\d{1,2})(?:st|nd|rd|th)?\\b(?:,? (20\\d{2}))?","gi");
+    while(m=r.exec(t))put(m.index,mkDate(m[2],MON[m[1].toUpperCase()],m[3],now));
+    r=/(20\d{2})[-\/.年] ?(\d{1,2})[-\/.月] ?(\d{1,2})/g;while(m=r.exec(t))put(m.index,mkDate(m[3],m[2],m[1],now));
+    r=/\b(\d{1,2})\/(\d{1,2})\/(20\d{2})\b/g;while(m=r.exec(t))put(m.index,mkDate(m[1],m[2],m[3],now));
+    r=/(?<!年 ?|\d)(\d{1,2}) ?月 ?(\d{1,2}) ?[日号]/g;while(m=r.exec(t))put(m.index,mkDate(m[2],m[1],"",now));
+    if(ds.length)o.date=ds.sort((a,b)=>a[0]-b[0])[0][1];
+    if(m=t.match(/fare basis:? ?([A-Z][A-Z0-9]{3,})/i))o.fb=m[1];
+    if(/往返|round ?trip|\breturn\b|ida e volta/i.test(t))o.trip="rt";
+  }
+  if(/business|商务舱|公务舱|executiva/i.test(t))o.cls="Business";else if(/economy|经济舱|económica/i.test(t))o.cls="Economy";
+  // 价格：先认 Total / PRIX / price 后面的，再认单独一个带币种的；罚金、税费行不算
+  const N="(\\d{1,3}(?:[ ,.]\\d{3})+(?:[.,]\\d{1,2})?(?!\\d)|\\d+(?:[.,]\\d{1,2})?(?!\\d))", C="(CVE|ECV|EUR|€|escudos?|欧元?|埃斯库多)";
+  const cur=c=>/^(EUR|€|欧)/i.test(c)?"EUR":"CVE";
+  const lines=t.split("\n").filter(l=>!/penalt|no-?show|罚|误机/i.test(l)).join("\n");
+  const am=new RegExp("(?<![\\d:.,A-Za-z])"+N+" ?"+C+"(?! ?\\d)|"+C+"\\s?"+N,"gi"), all=[];
+  while(m=am.exec(lines))all.push({i:m.index,v:toNum(m[1]||m[4]),c:cur(m[2]||m[3])});
+  let pick=null;
+  for(const lab of [/\btotal\b|总价|合计/gi,/prix|pre[çc]o|\bprice\b|票价|报价|含税/gi]){
+    const c=[];while(m=lab.exec(lines)){const e=m.index+m[0].length;const a=all.find(x=>x.i>=e&&x.i-e<=30&&!/\d/.test(lines.slice(e,x.i)));if(a)c.push(a);}
+    if(c.length){pick=c[c.length-1];const s=new Set(c.map(x=>x.c+x.v));if(s.size>1)warn.push("有 "+s.size+" 个不同的价格，用了最后一个，请核对");break;}
+  }
+  if(!pick&&all.length){pick=all[all.length-1];if(new Set(all.map(x=>x.c+x.v)).size>1)warn.push("有几个不同的价格，用了最后一个，请核对");}
+  if(!pick&&(m=lines.match(new RegExp("(?:prix|price|total|总价|票价|报价)[^\\d\\n]{0,12}"+N,"i")))&&!/USD|CNY|RMB|US\$|¥|人民币|美元/i.test(lines)){
+    const v=toNum(m[1]);pick={v,c:v>=3000?"CVE":"EUR"};warn.push("价格没写币种，按"+(v>=3000?"埃斯库多":"欧元")+"算，请核对");
+  }
+  if(pick){o.net=pick.v;o.ccy=pick.c;}
+  else if(/USD|CNY|RMB|US\$|¥|人民币|美元/i.test(lines))warn.push("只认欧元和埃斯库多，美元、人民币请先换算");
+  // 行李
+  const bag=[];
+  if(m=t.match(/(\d) ?(?:x|×)? ?checked bag\w*(?: ?\(? ?(\d{2}) ?kg)?/i))bag.push("托运 "+m[1]+(m[2]?"×"+m[2]+"kg":"件"));
+  else if(m=t.match(/(\d) ?[x×] ?(\d{2}) ?kg/i))bag.push("托运 "+m[1]+"×"+m[2]+"kg");
+  else if(m=t.match(/\b([0-3]) ?PCS?\b/i)||t.match(/\d{4}[\s\S]{0,40}?\b([0-3])P\b/))bag.push(+m[1]?"托运 "+m[1]+"件":"无托运行李");
+  else if(m=t.match(/([一二两三123]) ?件(?:托运)?行李/))bag.push("托运 "+({一:1,二:2,两:2,三:3}[m[1]]||m[1])+"件");
+  if(m=t.match(/hand bag\w*(?: ?\(? ?(\d{1,2}) ?kg)?/i))bag.push("手提"+(m[1]?" "+m[1]+"kg":""));
+  if(bag.length)o.bag=bag.join(" + ");
+  // 改退
+  const ru=[], pen=(re,n)=>{const x=t.match(re);if(!x)return;const s=x[1];if(/no penalty|free|sem /i.test(s))ru.push(n+"无罚金");else{const v=s.match(/\d[\d ,.]*/);if(v)ru.push(n+"罚 "+toNum(v[0].replace(/[ ,.]+$/,"")).toLocaleString("en-US")+" CVE");}};
+  pen(/changes? ?[:(]([^)\n]*)/i,"改签");
+  if(/non-? ?ref(undable)?\b|不可退|não reembolsável/i.test(t))ru.push("不可退票");else pen(/refund ?[:(]([^)\n]*)/i,"退票");
+  pen(/no-?show ?[:(]([^)\n]*)/i,"误机");
+  if(ru.length)o.change=ru.join("，");
+  const z=zoneOf(o.route);if(z)o.zone=z;
+  Object.keys(o).forEach(k=>{if(o[k]===""||o[k]===undefined)delete o[k];});
+  return {o,warn};
+}
+// 行李、改退的中文写法换成英文 / 葡文；换不干净的返回空
+function tr2(s,l){
+  const M=l==="en"?[[/无托运行李/g,"no checked bag"],[/托运 (\d)件/g,"checked $1 pc"],[/托运/g,"checked"],[/手提/g,"cabin"],[/改签无罚金/g,"no change penalty"],[/退票无罚金/g,"no refund penalty"],[/误机无罚金/g,"no no-show penalty"],[/不可退票/g,"non-refundable"],[/改签罚/g,"change fee"],[/退票罚/g,"refund fee"],[/误机罚/g,"no-show fee"],[/，/g,"; "]]
+  :[[/无托运行李/g,"sem bagagem de porão"],[/托运 (\d)件/g,"porão $1 volume(s)"],[/托运/g,"porão"],[/手提/g,"cabine"],[/改签无罚金/g,"remarcação sem penalização"],[/退票无罚金/g,"reembolso sem penalização"],[/误机无罚金/g,"no-show sem penalização"],[/不可退票/g,"não reembolsável"],[/改签罚/g,"taxa de remarcação"],[/退票罚/g,"taxa de reembolso"],[/误机罚/g,"taxa de no-show"],[/，/g,"; "]];
+  M.forEach(([a,b])=>s=s.replace(a,b));
+  return /[\u4e00-\u9fa5]/.test(s)?"":s;
+}
+
 const DEF={fit:12,group:8,trade:5,feeOw:25,feeRt:40,feeRush:40,feeGroup:0,feeDom:500,domM:8,groupMin:10,rate:110.265,buf:2,pubk:0.95};
 const PK=Object.keys(DEF);
 const $=id=>document.getElementById(id);
@@ -189,14 +330,32 @@ function fillParams(){PK.forEach(k=>$("p_"+k).value=P[k]);}
 function saveParams(){try{localStorage.setItem("vcq-params",JSON.stringify(P));}catch(e){}}
 fillParams();
 
+const EMPTY={client:"",tel:"",route:"",date:"",flight:"",cls:"",fb:"",bag:"",change:"",trip:"ow",zone:"intl",pax:1,ccy:"CVE",net:"",tax:"",iss:"",pub:"",final:""};
 const SAMPLES={
-  lis:{client:"示例客户",tel:"",route:"RAI–LIS",date:"2026-11-04",flight:"TP1544 01:05→06:15",cls:"Economy",bag:"1×23kg",change:"按航司规则",trip:"ow",zone:"intl",pax:1,ccy:"EUR",net:165,tax:62,iss:3.5,pub:249,final:"",ctype:"fit"},
-  sid:{client:"示例客户",tel:"",route:"RAI–SID",date:"2026-12-24",flight:"",cls:"Economy",bag:"",change:"按航司规则",trip:"ow",zone:"dom",pax:1,ccy:"CVE",net:11138,tax:0,iss:0,pub:"",final:11800,ctype:"fit"},
-  clear:{client:"",tel:"",route:"",date:"",flight:"",cls:"",bag:"",change:"",trip:"ow",zone:"intl",pax:1,ccy:"EUR",net:"",tax:"",iss:"",pub:"",final:"",ctype:"fit"}
+  lis:{...EMPTY,route:"RAI–LIS",date:"2026-11-04",flight:"TP1544 01:05→06:15",cls:"Economy",bag:"托运 1×23kg",change:"按航司规则",ccy:"EUR",net:165,tax:62,iss:3.5,pub:249},
+  sid:{...EMPTY},clear:{...EMPTY}
 };
-const FIELDS=["client","tel","route","date","flight","cls","bag","change","trip","zone","pax","ccy","net","tax","iss","pub","final"];
-function load(s){FIELDS.forEach(k=>$(k).value=s[k]);setType(s.ctype);calc();}
+const SID_TEXT="RAI-SID 24/12/2026\nPRIX -- 11,138 CVE\n\n1 Hand baggage (6 kg)\n1 Checked baggage (23 kg)\nChanges (no penalty)\nRefund (no penalty)\nNo-show (penalty 1650)";
+const FIELDS=Object.keys(EMPTY);
+let auto=new Set();                      // 由粘贴或例子填进去的格子；换一段文字时先清掉这些，手填的不动
+function load(k){FIELDS.forEach(f=>$(f).value=SAMPLES[k][f]);auto=new Set(k==="lis"?FIELDS:[]);setType("fit");
+  $("paste").value=k==="sid"?SID_TEXT:"";$("found").innerHTML="";if(k==="sid")readPaste();calc();}
 function setType(v){ctype=v;document.querySelectorAll("#ctype button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function readPaste(){
+  const src=$("paste").value, {o,warn}=src.trim()?parseFare(src):{o:{},warn:[]};
+  auto.forEach(k=>{if(!(k in o))$(k).value=EMPTY[k];});
+  auto=new Set(Object.keys(o));
+  Object.entries(o).forEach(([k,v])=>$(k).value=v);
+  if(!src.trim()){$("found").innerHTML="";return;}
+  const L={net:"成本",route:"航线",trip:"行程",zone:"类型",date:"日期",flight:"航班",cls:"舱位",fb:"运价代码",bag:"行李",change:"改退"};
+  const val={net:v=>v.toLocaleString("en-US")+" "+(o.ccy==="EUR"?"欧元":"CVE"),trip:()=>"往返",zone:v=>v==="dom"?"岛内":"国际"};
+  const chips=Object.keys(L).filter(k=>k in o).map(k=>`<span class="chip"><i>${L[k]}</i>${esc(val[k]?val[k](o[k]):o[k])}</span>`).join("");
+  const miss=[["net","成本"],["route","航线"],["date","日期"]].filter(x=>!(x[0] in o)&&!$(x[0]).value).map(x=>x[1]);
+  $("found").innerHTML=(chips?`<div class="chips">${chips}</div><p class="note" style="margin:6px 0 0">核对一眼再发。</p>`:"")
+    +(miss.length?`<p class="note" style="margin:6px 0 0">没认出：${miss.join("、")}${miss.includes("成本")?"，成本要手填":"，不填也能算价"}</p>`:"")
+    +warn.map(w=>`<p class="warn" style="margin:6px 0 0">${esc(w)}</p>`).join("");
+}
 
 const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:0;};
 const fmtE=v=>"€"+v.toLocaleString("en-US",{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
@@ -239,21 +398,24 @@ function calc(){
   if(cost>0){
     st.push(below?`<span class="pill bad">毛利率 ${(mAct*100).toFixed(1)}%，低于 ${(m*100).toFixed(0)}%，要侯磊批</span>`
                  :`<span class="pill ok">毛利率 ${(mAct*100).toFixed(1)}%，达标</span>`);
-    if(overPub) st.push(`<span class="pill bad">比公开价高 ${((fin/pub-1)*100).toFixed(0)}%，客户一比价就看到</span>`);
+    if(overPub) st.push(`<span class="pill bad">比官网价高 ${((fin/pub-1)*100).toFixed(0)}%，客户一比价就看到</span>`);
     if(ctype==="group"&&pax<P.groupMin) st.push(`<span class="pill bad">不到 ${P.groupMin} 人，按手册不算团队</span>`);
+    if(isE?num("net")>3000:num("net")<1000) st.push(`<span class="pill bad">成本 ${f(num("net"))}，币种选对了吗</span>`);
+    const hrs=$("date").value?(new Date($("date").value+"T00:00:00")-Date.now())/36e5:99;
+    if(!dom&&ctype==="fit"&&hrs>-24&&hrs<=48) st.push(`<span class="pill bad">48 小时内出发，要不要选「加急」</span>`);
   }
   $("status").innerHTML=st.length?`<div class="seg">${st.join("")}</div>`:`<span class="muted">填入成本后出结果</span>`;
   const rows=[
-    ["成本底价（净价 + 税费 + 出票成本）",f(cost)],
+    ["成本（含税和手续费）",f(cost)],
     [`按毛利算：成本 × ${(1+m).toFixed(2)}`,f(byMargin)],
-    pub>0?[`按公开价算：${f(pub)} × ${P.pubk}`,f(byPub)]:null,
+    pub>0?[`按官网价算：${f(pub)} × ${P.pubk}`,f(byPub)]:null,
     ["取高",f(base)],
     [feeName,f(fee)],
     ["建议价"+(isE?"（向上取整到欧元）":"（向上取整到百位）"),f(sugg)],
     num("final")>0?["实际报价（手填）",f(fin)]:null,
     ["每人毛利（含服务费）",f(profit)],
   ].filter(Boolean);
-  $("calc").innerHTML=rows.map((r,i)=>`<tr class="${i===rows.length-1?"sum":""}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+  $("calc").innerHTML=(cost>0?rows:[]).map((r,i)=>`<tr class="${i===rows.length-1?"sum":""}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
   $("totalLine").textContent=cost>0&&pax>1?`${pax} 人合计：${isE?fmtE(fin*pax)+" ≈ "+fmtC(cve*pax):fmtC(fin*pax)}`:"";
   render();
 }
@@ -267,46 +429,47 @@ function priceStr(l){
 function quoteText(l){
   if(!(R.cost>0)) return "填入成本后生成。";
   const v=id=>$(id).value.trim();
-  const route=v("route")||"—", d=fmtDate(v("date"),l), fl=v("flight"), cls=v("cls"), bag=v("bag"), ch=v("change");
+  const route=v("route"), d=fmtDate(v("date"),l), fl=v("flight"), cls=v("cls"), bag=v("bag"), ch=v("change");
+  const rt=$("trip").value==="rt", loc=s=>l==="zh"?s:tr2(s,l), cb=[cls,loc(bag)].filter(Boolean).join(l==="zh"?"，":", ");
   const g=ctype==="group", tr=ctype==="trade", pax=R.pax, per=pax>1;
-  const head=[route,d].filter(Boolean).join(" · ")+(fl?" · "+fl:"");
+  const head=[route,rt?{zh:"往返",en:"round trip",pt:"ida e volta"}[l]:"",d,fl].filter(Boolean).join(" · ");
   if(l==="zh") return [
     `${v("client")?v("client")+" 您好，":""}报价如下：`,
-    `航线与日期：${head}${g?`（${pax} 人）`:""}`,
-    `舱位与行李：${[cls,bag].filter(Boolean).join("，")||"—"}`,
+    head||g?`航线与日期：${head}${g?`（${pax} 人）`:""}`:"",
+    cb?`舱位与行李：${cb}`:"",
     `总价：${per?"每人 ":""}${priceStr("zh")}，含税含出票${per?`；${pax} 人合计 ${R.isE?fmtE(R.fin*pax):fmtC(R.fin*pax)}`:""}`,
     `有效期：报价当日有效`,
     `改退：${ch||"按航司规则"}`,
     g?`付款：确认时付 50% 定金，出票前付清；出票后不可退`:`付款：BAI 公司账户（欧元 / 美元 / 埃斯库多）或锦正国内公户（人民币）`,
     `出票：确认后 24 小时内出票，逾期需重新核价`,
     `联系：info@vctravel.group · www.vctravel.group`
-  ].join("\n");
+  ].filter(Boolean).join("\n");
   if(l==="en") return [
-    `Quotation — ${head}${g?` · ${pax} pax`:""}`,
-    `Class & baggage: ${[cls,bag].filter(Boolean).join(", ")||"—"}`,
+    `Quotation${head?" — "+head:""}${g?` · ${pax} pax`:""}`,
+    cb?`Class & baggage: ${cb}`:"",
     `Total: ${per?"per pax ":""}${priceStr("en")}, taxes and issuing included${per?`; ${pax} pax total ${R.isE?fmtE(R.fin*pax):fmtC(R.fin*pax)}`:""}`,
     `Validity: valid today only`,
-    `Changes & refund: ${ch&&!/[\u4e00-\u9fa5]/.test(ch)?ch:"per airline rules"}${g?"; non-refundable once ticketed":""}`,
+    `Changes & refund: ${loc(ch)||"per airline rules"}${g?"; non-refundable once ticketed":""}`,
     g?`Payment: 50% deposit on confirmation, balance before ticketing`:tr?`Payment: settlement per booking; licensed trade only`:`Payment: BAI company account (EUR / USD / CVE) or Jinzheng CNY company account`,
     `Ticketing: within 24h of confirmation; re-quote after that`,
     `Contact: info@vctravel.group · www.vctravel.group`
-  ].join("\n");
+  ].filter(Boolean).join("\n");
   if(l==="pt") return [
-    `Cotação — ${head}${g?` · ${pax} pax`:""}`,
-    `Classe e bagagem: ${[cls,bag].filter(Boolean).join(", ")||"—"}`,
+    `Cotação${head?" — "+head:""}${g?` · ${pax} pax`:""}`,
+    cb?`Classe e bagagem: ${cb}`:"",
     `Total: ${per?"por pax ":""}${priceStr("pt")}, taxas e emissão incluídas${per?`; total ${pax} pax ${R.isE?"€"+R.fin*pax:fmtCpt(R.fin*pax)}`:""}`,
     `Validade: válida no dia`,
-    `Remarcação e reembolso: conforme regras da companhia${g?"; não reembolsável após emissão":""}`,
+    `Remarcação e reembolso: ${loc(ch)||"conforme regras da companhia"}${g?"; não reembolsável após emissão":""}`,
     g?`Pagamento: sinal de 50% na confirmação, liquidação antes da emissão`:tr?`Pagamento: liquidação por reserva; só agências licenciadas`:`Pagamento: conta BAI da empresa (EUR / USD / CVE) ou conta CNY Jinzheng`,
     `Prazo de emissão: em 24h após confirmação; rever depois`,
     `Contacto: info@vctravel.group · www.vctravel.group`
-  ].join("\n");
+  ].filter(Boolean).join("\n");
   // 表 A 一行，Tab 分隔，可直接贴进表格
   const t=new Date(), pad=n=>String(n).padStart(2,"0");
   const day=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
   const c=R.isE?"€":"CVE ";
   return "日期\t客户\t航线\t航班/舱位\t运价代码\t净价\t税费\t成本\t报价\t毛利率\t核价人\n"+
-    [day,v("client"),route,[fl,cls].filter(Boolean).join(" / "),"",c+num("net"),c+num("tax"),c+R.cost.toFixed(2).replace(/\.00$/,""),c+R.fin,(R.mAct*100).toFixed(1)+"%"+(R.below?"（需侯磊批）":""),""].join("\t")+
+    [day,v("client"),route,[fl,cls].filter(Boolean).join(" / "),v("fb"),c+num("net"),c+num("tax"),c+R.cost.toFixed(2).replace(/\.00$/,""),c+R.fin,(R.mAct*100).toFixed(1)+"%"+(R.below?"（需侯磊批）":""),""].join("\t")+
     "\n\n报价前自查 6 项：舱位字母、运价代码、行李件数、税费合计、改退规则、公开价比对。答不上来不报价。";
 }
 function render(){
@@ -315,12 +478,16 @@ function render(){
   $("ban").textContent=hit.length?"报价文字里有禁用词："+hit.join("、")+"，发出前删掉":"";
 }
 
-document.querySelectorAll("[data-sample]").forEach(b=>b.addEventListener("click",()=>load(SAMPLES[b.dataset.sample])));
+document.querySelectorAll("[data-sample]").forEach(b=>b.addEventListener("click",()=>load(b.dataset.sample)));
 document.querySelectorAll("#ctype button").forEach(b=>b.addEventListener("click",()=>{setType(b.dataset.v);calc();}));
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{
   lang=b.dataset.lang;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));render();}));
 $("f").addEventListener("input",e=>{
-  if(e.target.id.startsWith("p_")){const k=e.target.id.slice(2),v=parseFloat(e.target.value);if(isFinite(v)){P[k]=v;saveParams();}}
+  const id=e.target.id;
+  if(id==="paste")readPaste();
+  else auto.delete(id);
+  if(id==="route"){const z=zoneOf(e.target.value);if(z)$("zone").value=z;}
+  if(id.startsWith("p_")){const k=e.target.id.slice(2),v=parseFloat(e.target.value);if(isFinite(v)){P[k]=v;saveParams();}}
   calc();});
 $("f").addEventListener("submit",e=>e.preventDefault());
 $("resetP").addEventListener("click",()=>{P={...DEF};fillParams();saveParams();calc();});
@@ -330,6 +497,6 @@ $("copy").addEventListener("click",()=>{
   const sel=()=>{const r=document.createRange();r.selectNodeContents($("out"));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="已选中，按 ⌘C";};
   try{navigator.clipboard.writeText(t).then(done,sel);}catch(e){sel();}
 });
-load(SAMPLES.lis);
+load("clear");
 </script>
 </body></html>
